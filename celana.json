@@ -1,0 +1,90 @@
+{
+ "LAKI": {
+  "28": {
+   "pinggang": 72,
+   "panggul": 88,
+   "panjang": 100,
+   "bawah": 36,
+   "ban": 4
+  },
+  "30": {
+   "pinggang": 77,
+   "panggul": 93,
+   "panjang": 101,
+   "bawah": 37,
+   "ban": 4
+  },
+  "32": {
+   "pinggang": 82,
+   "panggul": 98,
+   "panjang": 102,
+   "bawah": 38,
+   "ban": 4
+  },
+  "34": {
+   "pinggang": 87,
+   "panggul": 103,
+   "panjang": 103,
+   "bawah": 39,
+   "ban": 4
+  },
+  "36": {
+   "pinggang": 92,
+   "panggul": 108,
+   "panjang": 104,
+   "bawah": 40,
+   "ban": 4
+  },
+  "38": {
+   "pinggang": 97,
+   "panggul": 113,
+   "panjang": 105,
+   "bawah": 41,
+   "ban": 4
+  }
+ },
+ "PEREMPUAN": {
+  "28": {
+   "pinggang": 64,
+   "panggul": 88,
+   "panjang": 98,
+   "bawah": 36,
+   "ban": 4
+  },
+  "30": {
+   "pinggang": 69,
+   "panggul": 93,
+   "panjang": 99,
+   "bawah": 37,
+   "ban": 4
+  },
+  "32": {
+   "pinggang": 74,
+   "panggul": 98,
+   "panjang": 100,
+   "bawah": 38,
+   "ban": 4
+  },
+  "34": {
+   "pinggang": 79,
+   "panggul": 103,
+   "panjang": 101,
+   "bawah": 39,
+   "ban": 4
+  },
+  "36": {
+   "pinggang": 84,
+   "panggul": 108,
+   "panjang": 102,
+   "bawah": 40,
+   "ban": 4
+  },
+  "38": {
+   "pinggang": 89,
+   "panggul": 113,
+   "panjang": 103,
+   "bawah": 41,
+   "ban": 4
+  }
+ }
+}
