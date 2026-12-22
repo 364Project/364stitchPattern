@@ -1,0 +1,667 @@
+{
+ "format": 1,
+ "id": "celana-dasar",
+ "nama": "Celana Dasar",
+ "satuan": "cm",
+ "pilihan": [
+  {
+   "id": "gender",
+   "label": "Jenis",
+   "nilai": [
+    "LAKI",
+    "PEREMPUAN"
+   ]
+  }
+ ],
+ "masukan": [
+  {
+   "id": "pinggang",
+   "label": "Lingkar pinggang",
+   "min": 40,
+   "maks": 200
+  },
+  {
+   "id": "panggul",
+   "label": "Lingkar panggul",
+   "min": 50,
+   "maks": 220
+  },
+  {
+   "id": "panjang",
+   "label": "Panjang celana",
+   "min": 30,
+   "maks": 140
+  },
+  {
+   "id": "bawah",
+   "label": "Lebar lingkar bawah",
+   "min": 20,
+   "maks": 80
+  },
+  {
+   "id": "ban",
+   "label": "Tinggi ban pinggang",
+   "min": 0,
+   "maks": 10
+  }
+ ],
+ "tabelUkuran": {
+  "berkas": "ukuran/celana.json",
+  "pilihDari": "gender"
+ },
+ "kampuh": {
+  "luar": 1.5,
+  "dalam": 1.5,
+  "pesak": 1.5,
+  "tengah": 1.5,
+  "bawah": 4,
+  "pinggang": 0
+ },
+ "variabel": [
+  {
+   "nama": "pesak",
+   "rumus": "panggul/4+2.5"
+  },
+  {
+   "nama": "pinggul",
+   "rumus": "pesak-pesak/3"
+  },
+  {
+   "nama": "panjangPola",
+   "rumus": "panjang-ban"
+  },
+  {
+   "nama": "lututLingkar",
+   "rumus": "bawah+4"
+  },
+  {
+   "nama": "lutut",
+   "rumus": "pesak+(panjangPola-pesak)/2-4.5"
+  },
+  {
+   "nama": "lidah",
+   "rumus": "panggul/20"
+  },
+  {
+   "nama": "kupnatW",
+   "pilih": "gender",
+   "nilai": {
+    "LAKI": 2,
+    "PEREMPUAN": 3
+   }
+  },
+  {
+   "nama": "kupnatDalamD",
+   "pilih": "gender",
+   "nilai": {
+    "LAKI": 9,
+    "PEREMPUAN": 11
+   }
+  },
+  {
+   "nama": "AA1pakai",
+   "rumus": "pinggang/4+kupnatW"
+  },
+  {
+   "nama": "DD1",
+   "rumus": "lututLingkar/2-1"
+  },
+  {
+   "nama": "EE1",
+   "rumus": "bawah/2-1"
+  },
+  {
+   "nama": "lidahB",
+   "rumus": "panggul/10-1.5"
+  },
+  {
+   "nama": "AA1b",
+   "rumus": "pinggang/4+3"
+  },
+  {
+   "nama": "DD1b",
+   "rumus": "lututLingkar/2+1"
+  },
+  {
+   "nama": "EE1b",
+   "rumus": "bawah/2+1"
+  }
+ ],
+ "potongan": [
+  {
+   "id": "depan",
+   "nama": "Celana Depan",
+   "langkah": [
+    {
+     "nama": "lebarD",
+     "rumus": "AA1pakai+1+lidah"
+    },
+    {
+     "titik": "A",
+     "x": "-lebarD/2",
+     "y": "0",
+     "ket": "Pinggang sisi luar, titik awal"
+    },
+    {
+     "titik": "A1",
+     "x": "A.x+AA1pakai",
+     "y": "1.25",
+     "ket": "Pinggang tengah muka, turun 1,25 cm"
+    },
+    {
+     "titik": "B",
+     "x": "A.x",
+     "y": "pinggul",
+     "ket": "Garis panggul: A turun sebesar tinggi pinggul"
+    },
+    {
+     "titik": "B1",
+     "x": "A1.x+1",
+     "y": "pinggul",
+     "ket": "Panggul tengah muka"
+    },
+    {
+     "titik": "C",
+     "x": "A.x",
+     "y": "pesak",
+     "ket": "Garis pesak"
+    },
+    {
+     "titik": "C2",
+     "x": "B1.x",
+     "y": "pesak"
+    },
+    {
+     "titik": "C1",
+     "x": "B1.x+lidah",
+     "y": "pesak",
+     "ket": "Ujung lidah pesak"
+    },
+    {
+     "titik": "D",
+     "x": "-DD1/2",
+     "y": "lutut",
+     "ket": "Garis lutut"
+    },
+    {
+     "titik": "D1",
+     "x": "DD1/2",
+     "y": "lutut"
+    },
+    {
+     "titik": "E",
+     "x": "-EE1/2",
+     "y": "panjangPola",
+     "ket": "Garis bawah"
+    },
+    {
+     "titik": "E1",
+     "x": "EE1/2",
+     "y": "panjangPola"
+    },
+    {
+     "nama": "kupTengah",
+     "rumus": "(A.x+A1.x)/2"
+    },
+    {
+     "nama": "kupMiring",
+     "rumus": "(A1.y-A.y)/(A1.x-A.x)"
+    },
+    {
+     "titik": "L1",
+     "x": "kupTengah-kupnatW/2",
+     "y": "A.y+kupMiring*(kupTengah-kupnatW/2-A.x)"
+    },
+    {
+     "titik": "L2",
+     "x": "kupTengah+kupnatW/2",
+     "y": "A.y+kupMiring*(kupTengah+kupnatW/2-A.x)"
+    },
+    {
+     "titik": "L",
+     "x": "kupTengah",
+     "y": "A.y+kupMiring*(kupTengah-A.x)+kupnatDalamD",
+     "ket": "Ujung kupnat depan"
+    }
+   ],
+   "kontur": {
+    "mulai": "A",
+    "sisi": [
+     {
+      "ke": "A1",
+      "tag": "pinggang"
+     },
+     {
+      "ke": "B1",
+      "tag": "tengah"
+     },
+     {
+      "ke": "C1",
+      "tag": "pesak",
+      "kubik": [
+       [
+        "B1.x",
+        "B1.y+(pesak-pinggul)*0.55"
+       ],
+       [
+        "C1.x-10/3",
+        "pesak-(pesak-pinggul)*0.15"
+       ]
+      ]
+     },
+     {
+      "ke": "D1",
+      "tag": "dalam"
+     },
+     {
+      "ke": "E1",
+      "tag": "dalam"
+     },
+     {
+      "ke": "E",
+      "tag": "bawah"
+     },
+     {
+      "ke": "D",
+      "tag": "luar"
+     },
+     {
+      "ke": "B",
+      "tag": "luar"
+     },
+     {
+      "ke": "A",
+      "tag": "luar",
+      "kuadrat": [
+       "A.x-4/3",
+       "(A.y+B.y)/2"
+      ]
+     }
+    ]
+   },
+   "kupnat": [
+    {
+     "titik": [
+      "L1",
+      "L",
+      "L2"
+     ]
+    }
+   ],
+   "bantu": [
+    {
+     "garis": [
+      [
+       "-lebarD/2-5",
+       "0"
+      ],
+      [
+       "lebarD/2+5",
+       "0"
+      ]
+     ]
+    },
+    {
+     "garis": [
+      [
+       "-lebarD/2-5",
+       "pinggul"
+      ],
+      [
+       "lebarD/2+5",
+       "pinggul"
+      ]
+     ]
+    },
+    {
+     "garis": [
+      [
+       "-lebarD/2-5",
+       "pesak"
+      ],
+      [
+       "lebarD/2+5",
+       "pesak"
+      ]
+     ]
+    },
+    {
+     "garis": [
+      [
+       "-lebarD/2-5",
+       "lutut"
+      ],
+      [
+       "lebarD/2+5",
+       "lutut"
+      ]
+     ]
+    },
+    {
+     "garis": [
+      [
+       "-lebarD/2-5",
+       "panjangPola"
+      ],
+      [
+       "lebarD/2+5",
+       "panjangPola"
+      ]
+     ]
+    },
+    {
+     "garis": [
+      [
+       "0",
+       "-3"
+      ],
+      [
+       "0",
+       "panjangPola+3"
+      ]
+     ]
+    }
+   ],
+   "serat": {
+    "dari": [
+     "0",
+     "pesak+6"
+    ],
+    "ke": [
+     "0",
+     "panjangPola-8"
+    ]
+   },
+   "tanda": [
+    "B",
+    "D",
+    "D1"
+   ],
+   "label": {
+    "teks": "CELANA DEPAN",
+    "x": "-6",
+    "y": "pinggul+10"
+   }
+  },
+  {
+   "id": "belakang",
+   "nama": "Celana Belakang",
+   "langkah": [
+    {
+     "nama": "lebarB",
+     "rumus": "AA1b+1+lidahB"
+    },
+    {
+     "titik": "F",
+     "x": "-lebarB/2",
+     "y": "0",
+     "ket": "Pinggang sisi luar belakang, titik awal"
+    },
+    {
+     "titik": "F1",
+     "x": "F.x+AA1b",
+     "y": "-2.5",
+     "ket": "Pinggang tengah belakang, naik 2,5 cm"
+    },
+    {
+     "titik": "G",
+     "x": "F.x",
+     "y": "pinggul",
+     "ket": "Garis panggul belakang"
+    },
+    {
+     "titik": "G1",
+     "x": "F1.x+1",
+     "y": "pinggul"
+    },
+    {
+     "titik": "H",
+     "x": "F.x",
+     "y": "pesak+1",
+     "ket": "Garis pesak belakang (turun 1 cm dari pesak depan)"
+    },
+    {
+     "titik": "H2",
+     "x": "G1.x",
+     "y": "pesak+1"
+    },
+    {
+     "titik": "H1",
+     "x": "G1.x+lidahB",
+     "y": "pesak+1",
+     "ket": "Ujung lidah pesak belakang"
+    },
+    {
+     "titik": "I",
+     "x": "-DD1b/2",
+     "y": "lutut"
+    },
+    {
+     "titik": "I1",
+     "x": "DD1b/2",
+     "y": "lutut"
+    },
+    {
+     "titik": "J",
+     "x": "-EE1b/2",
+     "y": "panjangPola"
+    },
+    {
+     "titik": "J1",
+     "x": "EE1b/2",
+     "y": "panjangPola"
+    },
+    {
+     "nama": "fdx",
+     "rumus": "F1.x-F.x"
+    },
+    {
+     "nama": "fdy",
+     "rumus": "F1.y-F.y"
+    },
+    {
+     "nama": "fL",
+     "rumus": "hypot(fdx,fdy)"
+    },
+    {
+     "nama": "ux",
+     "rumus": "fdx/fL"
+    },
+    {
+     "nama": "uy",
+     "rumus": "fdy/fL"
+    },
+    {
+     "nama": "mx",
+     "rumus": "(F.x+F1.x)/2"
+    },
+    {
+     "nama": "my",
+     "rumus": "(F.y+F1.y)/2"
+    },
+    {
+     "nama": "nx",
+     "rumus": "-uy"
+    },
+    {
+     "nama": "ny",
+     "rumus": "ux"
+    },
+    {
+     "titik": "K1",
+     "x": "mx-ux*1.5",
+     "y": "my-uy*1.5"
+    },
+    {
+     "titik": "K2",
+     "x": "mx+ux*1.5",
+     "y": "my+uy*1.5"
+    },
+    {
+     "titik": "K",
+     "x": "mx+nx*10.5",
+     "y": "my+ny*10.5",
+     "ket": "Ujung kupnat belakang, tegak lurus garis pinggang F-F1"
+    }
+   ],
+   "kontur": {
+    "mulai": "F",
+    "sisi": [
+     {
+      "ke": "F1",
+      "tag": "pinggang"
+     },
+     {
+      "ke": "G1",
+      "tag": "tengah"
+     },
+     {
+      "ke": "H1",
+      "tag": "pesak",
+      "kubik": [
+       [
+        "G1.x",
+        "G1.y+(H1.y-G1.y)*0.55"
+       ],
+       [
+        "H1.x-14/3",
+        "H1.y-(H1.y-G1.y)*0.15"
+       ]
+      ]
+     },
+     {
+      "ke": "I1",
+      "tag": "dalam"
+     },
+     {
+      "ke": "J1",
+      "tag": "dalam"
+     },
+     {
+      "ke": "J",
+      "tag": "bawah"
+     },
+     {
+      "ke": "I",
+      "tag": "luar"
+     },
+     {
+      "ke": "G",
+      "tag": "luar"
+     },
+     {
+      "ke": "F",
+      "tag": "luar",
+      "kuadrat": [
+       "F.x-4/3",
+       "(F.y+G.y)/2"
+      ]
+     }
+    ]
+   },
+   "kupnat": [
+    {
+     "titik": [
+      "K1",
+      "K",
+      "K2"
+     ]
+    }
+   ],
+   "bantu": [
+    {
+     "garis": [
+      [
+       "-lebarB/2-5",
+       "0"
+      ],
+      [
+       "lebarB/2+5",
+       "0"
+      ]
+     ]
+    },
+    {
+     "garis": [
+      [
+       "-lebarB/2-5",
+       "pinggul"
+      ],
+      [
+       "lebarB/2+5",
+       "pinggul"
+      ]
+     ]
+    },
+    {
+     "garis": [
+      [
+       "-lebarB/2-5",
+       "pesak+1"
+      ],
+      [
+       "lebarB/2+5",
+       "pesak+1"
+      ]
+     ]
+    },
+    {
+     "garis": [
+      [
+       "-lebarB/2-5",
+       "lutut"
+      ],
+      [
+       "lebarB/2+5",
+       "lutut"
+      ]
+     ]
+    },
+    {
+     "garis": [
+      [
+       "-lebarB/2-5",
+       "panjangPola"
+      ],
+      [
+       "lebarB/2+5",
+       "panjangPola"
+      ]
+     ]
+    },
+    {
+     "garis": [
+      [
+       "0",
+       "-5"
+      ],
+      [
+       "0",
+       "panjangPola+3"
+      ]
+     ]
+    }
+   ],
+   "serat": {
+    "dari": [
+     "0",
+     "pesak+6"
+    ],
+    "ke": [
+     "0",
+     "panjangPola-8"
+    ]
+   },
+   "tanda": [
+    "G",
+    "I",
+    "I1"
+   ],
+   "label": {
+    "teks": "CELANA BELAKANG",
+    "x": "-6",
+    "y": "pinggul+10"
+   }
+  }
+ ]
+}
