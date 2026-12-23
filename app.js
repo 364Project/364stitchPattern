@@ -1,3 +1,4 @@
+if(typeof cut==='undefined')var cut={x:360,y:270,ang:0};
 // Bagian 2: editor + halaman 1
 
 function clipPoly(p){
@@ -9,13 +10,41 @@ function clipPoly(p){
   if((da<0)!==(db<0)){const t=da/(da-db);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}
  return out.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ');
 }
+
+function bboxLokal(p){
+ if(p.kind==='front'||p.kind==='back')return[0,0,145,435];
+ const n=(p.name||'').toLowerCase();
+ if(n.includes('ban pinggang'))return[0,0,M.Wbg*2+10,36];
+ if(n.includes('kolong'))return[0,0,164,20];
+ if(n.includes('kantong'))return[0,0,88,138];
+ if(n.includes('golbi'))return[0,0,32,106];
+ return[0,0,100,110];
+}
+function sudutMeja(p){
+ const [x1,y1,x2,y2]=bboxLokal(p),r=p.rot*Math.PI/180,cos=Math.cos(r),sin=Math.sin(r),s=p.scale||1;
+ return [[x1,y1],[x2,y1],[x2,y2],[x1,y2]].map(([x,y])=>{
+  const dx=(x-70)*s,dy=(y-215)*s;
+  return[p.x+70+dx*cos-dy*sin,p.y+215+dx*sin+dy*cos]});
+}
+function titikSegmen(p,a,b){
+ const vx=b[0]-a[0],vy=b[1]-a[1],L=vx*vx+vy*vy||1;
+ let t=((p[0]-a[0])*vx+(p[1]-a[1])*vy)/L;t=Math.max(0,Math.min(1,t));
+ return[a[0]+vx*t,a[1]+vy*t];
+}
 function jarakSVG(){
  const s=selected(); if(!s||!s.visible)return '';
- const cx=s.x+70,cy=s.y+215;
+ const A=sudutMeja(s);
  return pieces.filter(p=>p.visible&&p.id!==s.id).map(p=>{
-  const qx=p.x+70,qy=p.y+215,dx=(qx-cx)/4,dy=(qy-cy)/4,dist=Math.hypot(dx,dy);
-  const mx=(cx+qx)/2,my=(cy+qy)/2,label=`${dist.toFixed(1)} cm (↔${Math.abs(dx).toFixed(1)} ↕${Math.abs(dy).toFixed(1)})`;
-  return `<line x1="${cx}" y1="${cy}" x2="${qx}" y2="${qy}" stroke="#146b5d" stroke-width="1.6" stroke-dasharray="3 5"/><circle cx="${cx}" cy="${cy}" r="4" fill="#146b5d"/><circle cx="${qx}" cy="${qy}" r="4" fill="#146b5d"/><g><rect x="${mx-78}" y="${my-13}" width="156" height="24" rx="12" fill="#fff" stroke="#146b5d"/><text x="${mx}" y="${my+4}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#146b5d">${label}</text></g>`;
+  const B=sudutMeja(p);let best=null;
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+   const q=titikSegmen(A[i],B[j],B[(j+1)%4]),d=Math.hypot(A[i][0]-q[0],A[i][1]-q[1]);
+   if(!best||d<best.d)best={d,a:A[i],b:q};
+   const q2=titikSegmen(B[j],A[i],A[(i+1)%4]),d2=Math.hypot(B[j][0]-q2[0],B[j][1]-q2[1]);
+   if(d2<best.d)best={d:d2,a:q2,b:B[j]};
+  }
+  const cm=best.d/4,mx=(best.a[0]+best.b[0])/2,my=(best.a[1]+best.b[1])/2;
+  const label=cm<0.05?'nempel / tumpang tindih':`jarak tepi ${cm.toFixed(1)} cm`;
+  return `<line x1="${best.a[0]}" y1="${best.a[1]}" x2="${best.b[0]}" y2="${best.b[1]}" stroke="#146b5d" stroke-width="2"/><circle cx="${best.a[0]}" cy="${best.a[1]}" r="4.5" fill="#146b5d"/><circle cx="${best.b[0]}" cy="${best.b[1]}" r="4.5" fill="#146b5d"/><g><rect x="${mx-82}" y="${my-26}" width="164" height="24" rx="12" fill="#fff" stroke="#146b5d"/><text x="${mx}" y="${my-9}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#146b5d">${label}</text></g>`;
  }).join('');
 }
 function cutSVG(){
@@ -73,7 +102,7 @@ function render(){ posisiDart();
    <g ${p.clip?`clip-path="url(#clip-${p.id})"`:``}><path class="outline" d="${shape(p)}" fill="${p.kind==='back'?'rgba(120,180,190,.55)':p.kind==='front'?'rgba(240,180,140,.65)':'rgba(180,210,160,.6)'}" stroke="#2b2118" stroke-width="1.6"/>
    ${guide?guides(p):''}
    ${darts(p,'kupnad')}${darts(p,'lipit')}
-   ${letters?lettersSVG(p):''}
+   ${letters?lettersSVG(p):''}${p.kind==='comp'?`<text x="6" y="-6" font-size="11" font-weight="700" fill="#2b2118">${p.name}</text>`:''}
   </g>${p.id===sel?`<line x1="70" y1="0" x2="70" y2="-34" stroke="#c62f22" stroke-dasharray="4 3"/><g class="rotHandle" data-id="${p.id}" style="cursor:grab"><circle cx="70" cy="-46" r="16" fill="#fff" stroke="#c62f22" stroke-width="2"/><text x="70" y="-40" text-anchor="middle" font-size="18" fill="#c62f22">↻</text></g><g><rect x="22" y="-92" width="96" height="26" rx="13" fill="#c62f22"/><text x="70" y="-74" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">↻ ${p.rot.toFixed(1)}°</text></g>`:''}
   </g>`).join('')+jarakSVG()+cutSVG()+(()=>{const s=selected();return s?`<g><rect x="12" y="12" width="230" height="30" rx="15" fill="#2b2118"/><text x="127" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${s.name} · miring ${s.rot.toFixed(1)}°</text></g>`:''})();
  bindBoard(); renderDarts(); renderLayers(); bindTools2();
