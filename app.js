@@ -1,5 +1,5 @@
 // ===== Ukuran awal (sambungkan ke halaman 1 di sini) =====
-const M={Sl:103,Is:81,Hg:98,Wbg:88,Hw:44,lipit:2,kup1:2,kup2:2.5};
+let M={Sl:103,Is:81,Hg:98,Wbg:88,Hw:44,lipit:2,kup1:2,kup2:2.5};
 let uid=10; const nid=()=>'p'+(++uid);
 let pieces=[
  {id:'back',name:'Celana Belakang',kind:'back',x:390,y:35,rot:0,scale:1,visible:true,checked:false,kupnad:[{id:nid(),x:52,length:52,width:M.kup1,angle:90},{id:nid(),x:82,length:52,width:M.kup2,angle:90}],lipit:[]},
@@ -108,3 +108,32 @@ function bindBoard(){
  board.onwheel=e=>{e.preventDefault();zoom=Math.max(.5,Math.min(2.5,zoom+(e.deltaY<0?.1:-.1)));render()};
 }
 render();
+// ===== File pola .json (resep) =====
+let polaAktif={format:1,resep:'celana-muller-video',masukan:{panjang:M.Sl,dalam:M.Is,pinggang:M.Wbg,panggul:M.Hg,lingkarBawah:M.Hw,kemiringanSisi:2.5},riwayat:[]};
+let namaPola='celana-muller-video';
+function pakaiPola(data,nama){
+  if(!data||!data.masukan)throw new Error('File ini bukan pola .json yang dikenali');
+  polaAktif=data; namaPola=(nama||data.resep||'pola').replace(/\.json$/i,'');
+  const m=data.masukan;
+  M={...M,Sl:+m.panjang||M.Sl,Is:+m.dalam||M.Is,Wbg:+m.pinggang||M.Wbg,Hg:+m.panggul||M.Hg,Hw:+m.lingkarBawah||M.Hw};
+  if(Array.isArray(data.editor)&&data.editor.length)pieces=data.editor;
+  pieces.forEach(p=>{if(p.kind==='front'||p.kind==='back')p.scale=M.Sl/103});
+  document.querySelector('.note').textContent=`Pola aktif: ${namaPola} · resep ${data.resep||'-'} · Sl ${M.Sl} · Is ${M.Is} · Hg ${M.Hg} · Wbg ${M.Wbg} · Hw ${M.Hw} · kemiringan sisi ${m.kemiringanSisi??'-'}`;
+  render();
+}
+$('openPattern').onclick=()=>$('filePattern').click();
+$('filePattern').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{pakaiPola(JSON.parse(await f.text()),f.name);alert('Pola kebuka bro: '+namaPola)}
+  catch(err){alert('Gagal buka pola: '+err.message)}
+  e.target.value='';
+};
+function unduhPola(){
+  const nama=prompt('Nama file pola baru:',namaPola); if(!nama)return;
+  namaPola=nama.replace(/\.json$/i,'');
+  const data={...polaAktif,masukan:{panjang:M.Sl,dalam:M.Is,pinggang:M.Wbg,panggul:M.Hg,lingkarBawah:M.Hw,kemiringanSisi:polaAktif.masukan?.kemiringanSisi??2.5},riwayat:polaAktif.riwayat||[],editor:pieces};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+  a.download=namaPola+'.json'; a.click(); URL.revokeObjectURL(a.href);
+}
+$('saveAs').onclick=unduhPola;
