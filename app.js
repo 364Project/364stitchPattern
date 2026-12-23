@@ -37,7 +37,8 @@ function titikSegmen(p,a,b){
 function jarakSVG(){
  const s=selected(); if(!s||!s.visible)return '';
  const A=sudutMeja(s);
- return pieces.filter(p=>p.visible&&p.id!==s.id).map(p=>{
+ const asalS=s.asal||(clipsOf(s).length?s.kind:null); if(!asalS)return '';
+ return pieces.filter(p=>p.visible&&p.id!==s.id&&(p.asal||(clipsOf(p).length?p.kind:null))===asalS).map(p=>{
   const B=sudutMeja(p);let best=null;
   for(let i=0;i<4;i++)for(let j=0;j<4;j++){
    const q=titikSegmen(A[i],B[j],B[(j+1)%4]),d=Math.hypot(A[i][0]-q[0],A[i][1]-q[1]);
@@ -46,7 +47,7 @@ function jarakSVG(){
    if(d2<best.d)best={d:d2,a:q2,b:B[j]};
   }
   const cm=best.d/4,mx=(best.a[0]+best.b[0])/2,my=(best.a[1]+best.b[1])/2;
-  const dx=Math.abs(best.b[0]-best.a[0])/4,dy=Math.abs(best.b[1]-best.a[1])/4;const label=cm<0.05?'nempel / tumpang tindih':`tepi ${cm.toFixed(1)} · ↔${dx.toFixed(1)} ↕${dy.toFixed(1)} cm`;
+  const dx=Math.abs(best.b[0]-best.a[0])/4,dy=Math.abs(best.b[1]-best.a[1])/4;const label=cm<0.05?'nempel / tumpang tindih':`jarak potongan ${cm.toFixed(1)} · ↔${dx.toFixed(1)} ↕${dy.toFixed(1)} cm`;
   return `<line x1="${best.a[0]}" y1="${best.a[1]}" x2="${best.b[0]}" y2="${best.b[1]}" stroke="#146b5d" stroke-width="2"/><circle cx="${best.a[0]}" cy="${best.a[1]}" r="4.5" fill="#146b5d"/><circle cx="${best.b[0]}" cy="${best.b[1]}" r="4.5" fill="#146b5d"/><g><rect x="${mx-82}" y="${my-26}" width="164" height="24" rx="12" fill="#fff" stroke="#146b5d"/><text x="${mx}" y="${my-9}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#146b5d">${label}</text></g>`;
  }).join('');
 }
@@ -71,7 +72,7 @@ function potongSekarang(){
  snapshot();
  const q=structuredClone(p);q.id=nid();q.name=p.name+' (potongan)';
  p.clips=[...clipsOf(p),{nx:lnx,ny:lny,d}];delete p.clip; q.clips=[...clipsOf(q),{nx:-lnx,ny:-lny,d:-d}];delete q.clip;
- q.x+=nx*28;q.y+=ny*28; // geser hasil potongan biar kelihatan kebelah
+ p.asal=p.asal||p.id;q.asal=p.asal;delete p.grup;delete q.grup;q.x+=nx*28;q.y+=ny*28; // geser hasil potongan biar kelihatan kebelah
  pieces.push(q);sel=q.id;render();
 }
 
@@ -95,7 +96,7 @@ function render(){ try{posisiDart()}catch(e){}
  $('tools2').innerHTML=`<button id="zin">⌕ ${Math.round(zoom*100)}%</button><button id="fit">⛶ Pas layar</button>
  <button id="tglGrid">${grid?'Kotak nyala':'Kotak mati'}</button><button id="tglSnap">${snap?'Nempel nyala':'Nempel mati'}</button>
  <button id="tglGuide">${guide?'Garis bantu nyala':'Garis bantu mati'}</button><button id="tglLetters">${letters?'Huruf nyala':'Huruf mati'}</button>
- <button id="undo" ${history.length?'':'disabled'}>↩ Urung</button><button id="redo" ${future.length?'':'disabled'}>↪ Ulang</button><button id="newPiece">+ Pola baru</button><button id="tglKampuh">${kampuhOn?'Kampuh nyala':'Kampuh mati'}</button><button id="kampuhCm">Kampuh ${kampuhCm} cm</button><button id="resetMeja">↺ Pola awal</button>`;
+ <button id="undo" ${history.length?'':'disabled'}>↩ Urung</button><button id="redo" ${future.length?'':'disabled'}>↪ Ulang</button><button id="newPiece">+ Pola baru</button><button id="tglKampuh">${kampuhOn?'Kampuh nyala':'Kampuh mati'}</button><button id="kampuhCm">Kampuh ${kampuhCm} cm</button><button id="resetMeja">↺ Pola awal</button>${selected()&&selected().grup?'<button id="lepasKunci">🔓 Lepas kunci</button>':''}`;
  document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;render()});
  $('hint').textContent=HINTS[tool];
  board.setAttribute('viewBox',`${360-360/zoom} ${260-260/zoom} ${720/zoom} ${520/zoom}`);
@@ -107,7 +108,7 @@ function render(){ try{posisiDart()}catch(e){}
    ${darts(p,'kupnad')}${darts(p,'lipit')}
    ${letters?lettersSVG(p):''}${p.kind==='comp'?`<text x="6" y="-6" font-size="11" font-weight="700" fill="#2b2118">${p.name}</text>`:''}
   </g>${p.id===sel?`<line x1="70" y1="0" x2="70" y2="-34" stroke="#c62f22" stroke-dasharray="4 3"/><g class="rotHandle" data-id="${p.id}" style="cursor:grab"><circle cx="70" cy="-46" r="16" fill="#fff" stroke="#c62f22" stroke-width="2"/><text x="70" y="-40" text-anchor="middle" font-size="18" fill="#c62f22">↻</text></g><g><rect x="22" y="-92" width="96" height="26" rx="13" fill="#c62f22"/><text x="70" y="-74" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">↻ ${p.rot.toFixed(1)}°</text></g>`:''}
-  </g>`).join('')+jarakSVG()+cutSVG()+(()=>{const s=selected();return s?`<g><rect x="12" y="12" width="230" height="30" rx="15" fill="#2b2118"/><text x="127" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${s.name} · miring ${s.rot.toFixed(1)}°</text></g>`:''})();
+  </g>`).join('')+jarakSVG()+cutSVG()+(()=>{const s=selected();return s?`<g><rect x="12" y="12" width="230" height="30" rx="15" fill="#2b2118"/><text x="127" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${s.name}${s.grup?' 🔒 terkunci':''} · miring ${s.rot.toFixed(1)}°</text></g>`:''})();
  bindBoard(); renderDarts(); renderLayers(); bindTools2();
 }
 function selected(){return pieces.find(p=>p.id===sel)||pieces[0]}
@@ -146,29 +147,23 @@ function bindTools2(){
  $('tglGuide').onclick=()=>{guide=!guide;render()}; $('tglLetters').onclick=()=>{letters=!letters;render()};
  $('undo').onclick=()=>{future.push(JSON.stringify(pieces));pieces=JSON.parse(history.pop());render()};
  $('redo').onclick=()=>{history.push(JSON.stringify(pieces));pieces=JSON.parse(future.pop());render()};
- $('newPiece').onclick=()=>addComponent('Pola baru'); $('resetMeja').onclick=()=>{if(confirm('Balikin meja ke pola depan & belakang awal?')){localStorage.removeItem('pattern-jadi');location.reload()}}; $('tglKampuh').onclick=()=>{kampuhOn=!kampuhOn;render()}; $('kampuhCm').onclick=()=>{const v=parseFloat(prompt('Lebar kampuh (cm):',kampuhCm));if(v>0)kampuhCm=v;render()};
+ $('newPiece').onclick=()=>addComponent('Pola baru'); const lk=$('lepasKunci');if(lk)lk.onclick=()=>{snapshot();lepasGrup(selected());render()}; $('resetMeja').onclick=()=>{if(confirm('Balikin meja ke pola depan & belakang awal?')){localStorage.removeItem('pattern-jadi');location.reload()}}; $('tglKampuh').onclick=()=>{kampuhOn=!kampuhOn;render()}; $('kampuhCm').onclick=()=>{const v=parseFloat(prompt('Lebar kampuh (cm):',kampuhCm));if(v>0)kampuhCm=v;render()};
  const c=$('cutNow'); if(c)c.onclick=potongSekarang;
 }
 function gabung(list){
- const grup={};
- list.forEach(p=>{(grup[p.kind]=grup[p.kind]||[]).push(p)});
- let gabungAda=false;
- Object.values(grup).forEach(g=>{
-  if(g.length<2)return;gabungAda=true;
-  const utama=g[0];delete utama.clip;utama.clips=[];utama.checked=false;
-  utama.name=utama.name.replace(/ \(potongan\)/g,'');
-  pieces=pieces.filter(p=>p===utama||!g.includes(p));sel=utama.id;
- });
- if(!gabungAda)alert('Centang dulu minimal 2 potongan dari pola yang sama bro, baru gabung.');
- render();
+ if(list.length<2){alert('Centang dulu minimal 2 potongan yang mau dikunci jaraknya bro.');return}
+ const gid='g'+Date.now();
+ list.forEach(p=>{p.grup=gid;p.checked=false});
+ sel=list[0].id;render();
 }
+function lepasGrup(p){if(p.grup)pieces.forEach(q=>{if(q.grup===p.grup)delete q.grup})}
 function addComponent(name){snapshot();const p={id:nid(),name,kind:'comp',x:60+Math.random()*180,y:60+Math.random()*60,rot:0,scale:1,visible:true,checked:false,kupnad:[],lipit:[]};pieces.push(p);sel=p.id;render()}
 $('components').innerHTML=COMPONENTS.map(n=>`<button>+ ${n}</button>`).join('');
 [...$('components').children].forEach((b,i)=>b.onclick=()=>addComponent(COMPONENTS[i]));
 $('addKup').onclick=()=>{snapshot();selected().kupnad.push({id:nid(),x:65,length:52,width:2,angle:90});render()};
 $('addLip').onclick=()=>{snapshot();selected().lipit.push({id:nid(),x:65,length:152,width:2,angle:91.7});render()};
 $('mergeChecked').onclick=()=>{snapshot();gabung(pieces.filter(p=>p.checked))};
-$('mergeVisible').onclick=()=>{snapshot();gabung(pieces.filter(p=>p.visible&&clipsOf(p).length))};
+$('mergeVisible').onclick=()=>{snapshot();gabung(pieces.filter(p=>p.visible&&clipsOf(p).length&&(p.asal||p.kind)===(selected().asal||selected().kind)))};
 $('save').onclick=()=>{localStorage.setItem('pattern-jadi',JSON.stringify(pieces));$('save').textContent='✓ Tersimpan';setTimeout(()=>$('save').textContent='▣ Simpan',1200)};
 try{const s=JSON.parse(localStorage.getItem('pattern-jadi'));
  if(Array.isArray(s)&&s.length){
@@ -192,7 +187,7 @@ function bindBoard(){
    if(tool==='Potong'){sel=p.id;render();return}
    if(tool==='Kupnad'||tool==='Lipit'){const type=tool==='Kupnad'?'kupnad':'lipit';
      p[type].push({id:nid(),x:Math.max(15,Math.min(120,start.x-p.x)),length:type==='lipit'?152:52,width:2,angle:p.kind==='front'?91.7:90});render();return}
-   const cx=p.x+70,cy=p.y+215,a0=Math.atan2(start.y-cy,start.x-cx)*180/Math.PI;const move=ev=>{const q=pos(ev);if(tool==='Putar'){let r=or+Math.atan2(q.y-cy,q.x-cx)*180/Math.PI-a0;if(snap)r=Math.round(r/15)*15;p.rot=((r+180)%360+360)%360-180}else{p.x=ox+q.x-start.x;p.y=oy+q.y-start.y;if(snap){p.x=Math.round(p.x/8)*8;p.y=Math.round(p.y/8)*8}}render()};
+   const cx=p.x+70,cy=p.y+215,a0=Math.atan2(start.y-cy,start.x-cx)*180/Math.PI;const anggota=p.grup?pieces.filter(q=>q.grup===p.grup).map(q=>({q,x:q.x,y:q.y,rot:q.rot})):null;const move=ev=>{const q=pos(ev);if(tool==='Putar'){let r=or+Math.atan2(q.y-cy,q.x-cx)*180/Math.PI-a0;if(snap)r=Math.round(r/15)*15;const d=((r-or+180)%360+360)%360-180;if(anggota){const a=d*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a);anggota.forEach(m=>{const dx=m.x+70-cx,dy=m.y+215-cy;m.q.x=cx+dx*cs-dy*sn-70;m.q.y=cy+dx*sn+dy*cs-215;m.q.rot=m.rot+d})}else p.rot=((r+180)%360+360)%360-180}else{let nx=ox+q.x-start.x,ny=oy+q.y-start.y;if(snap){nx=Math.round(nx/8)*8;ny=Math.round(ny/8)*8}if(anggota)anggota.forEach(m=>{m.q.x=m.x+nx-ox;m.q.y=m.y+ny-oy});else{p.x=nx;p.y=ny}}render()};
    const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up)};
    addEventListener('pointermove',move);addEventListener('pointerup',up);render()};
  });
