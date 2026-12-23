@@ -15,10 +15,64 @@ Kupnad:'Klik di garis pinggang / garis tepi potongan terpilih — kupnad nempel 
 Lipit:'Klik di garis pinggang / garis tepi potongan terpilih — lipit nempel tegak lurus garis itu, dan garis tepinya ikut bertambah selebar lipitnya.',
 Potong:'Seret garis merah untuk menggeser, seret ujungnya untuk memutar, klik pola atau huruf/titik untuk memindah garis, lalu tekan Potong sekarang.'};
 function snapshot(){history.push(JSON.stringify(pieces));if(history.length>60)history.shift();future=[]}
+
+// ===== Rumus Pola Celana Ringkas (dari file kamu) =====
+function calcPola(){
+ const SI=M.Sl,Is=M.Is,Hg=M.Hg,Wbg=M.Wbg,Hw=M.Hw,c={SI,Is,Hg,Wbg,Hw};
+ c.hipNaik=Hg/20+3;c.lututBawah=Is/2+Is/10-2;c.lebarPinggul=Hg/4-1.5;c.fcw=Hg/20+1;
+ c.lebarPesak=c.lebarPinggul+c.fcw;c.lipatan=c.lebarPesak/2;
+ c.yPinggul=SI-Is-c.hipNaik;c.yPesak=SI-Is;c.yLutut=SI-c.lututBawah;
+ c.jx=c.lipatan+10;c.kx=c.lipatan-10;c.lx=c.lipatan+11;c.mx=c.lipatan-11;
+ c.cfX=c.lebarPinggul+.5;c.pleat=M.lipit;c.waistWidth=Wbg/4+c.pleat;
+ c.sideWaistX=c.cfX-c.waistWidth;c.sideWaistY=-.7;c.pleatX=c.lipatan-c.pleat;
+ c.bcw=Hg/4-5-c.fcw;c.backWidth=Hg/4+3.5+c.bcw;c.backCrease=c.lipatan+1.25;
+ c.mBack=c.mx-2;c.lBack=c.lx+2;c.kBack=c.kx-2;c.jBack=c.jx+2;
+ c.qX=c.cfX+c.bcw;c.pX=c.qX-c.backWidth;c.sX=c.cfX-.75;
+ let t=(c.yPesak+1-c.yLutut)/(c.yPinggul-c.yLutut);
+ c.rX=c.lBack+t*(c.qX-c.lBack);c.rY=c.yPesak+1;
+ c.frontSide=Math.hypot(c.mx,c.yLutut-c.yPinggul)+Math.hypot(c.sideWaistX,c.yPinggul-c.sideWaistY);
+ let dx=c.pX-c.mBack,dy=c.yPinggul-c.yLutut,L=Math.hypot(dx,dy);
+ c.sideArcX=c.mBack+dx/L*c.frontSide;c.sideArcY=c.yLutut+dy/L*c.frontSide;
+ c.ppX=c.backCrease;c.ppY=c.yLutut;
+ c.ppToSide=Math.hypot(c.ppX-c.sideArcX,c.ppY-c.sideArcY);c.arcRadius=c.ppToSide+.5;
+ let ex=c.sX-c.ppX,ey=c.yPinggul-c.ppY,qa=.16*.16+1,qb=2*(ex*-.16+ey*-1),qc=ex*ex+ey*ey-c.arcRadius**2;
+ let tc=(-qb+Math.sqrt(Math.max(0,qb*qb-4*qa*qc)))/(2*qa);
+ c.tX=c.sX-.16*tc;c.tY=c.yPinggul-tc;
+ c.backWaist=Wbg/2+(M.kup1+M.kup2)-Wbg/4;c.uY=c.tY+4;c.uX=c.tX-Math.sqrt(Math.max(1,c.backWaist**2-16));
+ return c;
+}
+const PS=4; // skala gambar: 4px = 1cm
 function shape(p){
- if(p.kind==='front')return 'M20,0 L105,0 L112,55 L108,150 L88,410 L48,410 L30,170 L18,80 Z';
- if(p.kind==='back')return 'M35,18 L125,0 L132,70 L122,160 L102,410 L58,410 L38,175 L22,70 Z';
+ const c=calcPola();
+ if(p.kind==='front'){
+  const ox=-Math.min(c.sideWaistX,c.kx,c.mx)+2, oy=2;
+  const X=x=>(x+ox)*PS, Y=y=>(y+oy)*PS;
+  return `M ${X(c.sideWaistX)} ${Y(c.sideWaistY)} L ${X(c.cfX)} ${Y(0)} L ${X(c.cfX)} ${Y(c.yPinggul)} C ${X(c.cfX)} ${Y(c.yPinggul+3.9)}, ${X(c.cfX+1.5)} ${Y(c.yPesak+.5)}, ${X(c.lebarPesak)} ${Y(c.yPesak)} L ${X(c.lx)} ${Y(c.yLutut)} L ${X(c.jx)} ${Y(c.SI)} L ${X(c.kx)} ${Y(c.SI)} L ${X(c.mx)} ${Y(c.yLutut)} C ${X(c.mx-1.6)} ${Y(c.yLutut-14)}, ${X(.6)} ${Y(c.yPinggul+16)}, ${X(0)} ${Y(c.yPinggul)} C ${X(.1)} ${Y(c.yPinggul-4)}, ${X(c.sideWaistX-.3)} ${Y(c.sideWaistY+6)}, ${X(c.sideWaistX)} ${Y(c.sideWaistY)} Z`;
+ }
+ if(p.kind==='back'){
+  const ox=-Math.min(c.uX,c.kBack,c.mBack)+2, oy=-Math.min(c.tY,c.uY)+2;
+  const X=x=>(x+ox)*PS, Y=y=>(y+oy)*PS;
+  return `M ${X(c.uX)} ${Y(c.uY)} Q ${X((c.uX+c.tX)/2)} ${Y((c.uY+c.tY)/2+1)} ${X(c.tX)} ${Y(c.tY)} L ${X(c.sX)} ${Y(c.yPinggul)} C ${X(c.sX+1)} ${Y(c.yPinggul+2.5)}, ${X(c.rX-7)} ${Y(c.rY)}, ${X(c.rX)} ${Y(c.rY)} L ${X(c.lBack)} ${Y(c.yLutut)} L ${X(c.jBack)} ${Y(c.SI)} L ${X(c.kBack)} ${Y(c.SI)} L ${X(c.mBack)} ${Y(c.yLutut)} C ${X(c.mBack-.9)} ${Y(c.yLutut-16)}, ${X(c.uX+.55)} ${Y(c.uY+8)}, ${X(c.uX)} ${Y(c.uY)} Z`;
+ }
  return 'M5,5 H95 V75 Q95,105 60,105 H5 Z';
+}
+function guides(p){
+ if(p.kind!=='front'&&p.kind!=='back')return '';
+ const c=calcPola(),ox=p.kind==='front'?-Math.min(c.sideWaistX,c.kx,c.mx)+2:-Math.min(c.uX,c.kBack,c.mBack)+2;
+ const oy=p.kind==='front'?2:-Math.min(c.tY,c.uY)+2, X=x=>(x+ox)*PS, Y=y=>(y+oy)*PS;
+ const crease=p.kind==='front'?c.lipatan:c.backCrease;
+ return `<path d="M${X(crease)},${Y(0)} V${Y(c.SI)} M${X(-2)},${Y(c.yPinggul)} H${X(c.lebarPesak+2)} M${X(-2)},${Y(c.yPesak)} H${X(c.lebarPesak+2)} M${X(-2)},${Y(c.yLutut)} H${X(c.lebarPesak+2)}" stroke="#2e8b57" stroke-dasharray="5 5" fill="none"/>`;
+}
+function posisiDart(){
+ const c=calcPola(),f=pieces.find(p=>p.kind==='front'),b=pieces.find(p=>p.kind==='back');
+ if(f&&f.lipit[0]){const ox=-Math.min(c.sideWaistX,c.kx,c.mx)+2;f.lipit[0].x=(c.lipatan-1+ox)*PS;f.lipit[0].angle=90}
+ if(b){
+  const ox=-Math.min(c.uX,c.kBack,c.mBack)+2;
+  // kupnad tegak lurus garis pinggang U-T
+  const ang=Math.atan2(c.tY-c.uY,c.tX-c.uX)*180/Math.PI+90;
+  [[.25,7.5],[.55,9.5]].forEach(([fr,len],i)=>{const d=b.kupnad[i];if(!d)return;
+   d.x=(c.uX+(c.tX-c.uX)*fr+ox)*PS; d.length=len*PS; d.angle=ang;});
+ }
 }
 function darts(p,type){
  return p[type].map(d=>{
@@ -27,7 +81,7 @@ function darts(p,type){
   return `<path d="M${d.x-w/2},2 L${d.x-w/2+dx},${2+dy} M${d.x+w/2},2 L${d.x+w/2+dx},${2+dy}" stroke="#146b5d" stroke-width="3" stroke-dasharray="7 5" fill="none"/>`;
  }).join('');
 }
-function render(){
+function render(){ posisiDart();
  $('tools').innerHTML=TOOLS.map(t=>`<button data-tool="${t.split(' ')[1]}" class="${tool===t.split(' ')[1]?'active':''}">${t}</button>`).join('')+(tool==='Potong'?'<button id="cutNow" class="active">✂ Potong sekarang</button>':'');
  $('tools2').innerHTML=`<button id="zin">⌕ ${Math.round(zoom*100)}%</button><button id="fit">⛶ Pas layar</button>
  <button id="tglGrid">${grid?'Kotak nyala':'Kotak mati'}</button><button id="tglSnap">${snap?'Nempel nyala':'Nempel mati'}</button>
@@ -40,7 +94,7 @@ function render(){
  board.innerHTML=pieces.filter(p=>p.visible).map(p=>`
   <g class="piece ${p.id===sel?'sel':''}" data-id="${p.id}" transform="translate(${p.x},${p.y}) rotate(${p.rot}) scale(${p.scale})">
    <path class="outline" d="${shape(p)}" fill="${p.kind==='back'?'rgba(120,180,190,.55)':p.kind==='front'?'rgba(240,180,140,.65)':'rgba(180,210,160,.6)'}" stroke="#2b2118" stroke-width="1.6"/>
-   ${guide?'<path d="M62,0 V410 M0,55 H140 M0,150 H140" stroke="#2e8b57" stroke-dasharray="5 5" fill="none"/>':''}
+   ${guide?guides(p):''}
    ${darts(p,'kupnad')}${darts(p,'lipit')}
    ${letters?`<text x="48" y="230" font-weight="700" font-size="15">${p.kind==='front'?'DEPAN':p.kind==='back'?'BELAKANG':''}</text><text x="8" y="14" fill="#c62f22" font-weight="700">A</text><text x="112" y="14" fill="#c62f22" font-weight="700">O</text>`:''}
   </g>`).join('')+(tool==='Potong'?`<line x1="20" x2="700" y1="${cutY}" y2="${cutY}" stroke="#c62f22" stroke-width="2" stroke-dasharray="8 6"/><circle cx="20" cy="${cutY}" r="7" fill="#fff" stroke="#c62f22"/><circle cx="700" cy="${cutY}" r="7" fill="#fff" stroke="#c62f22"/>`:'');
@@ -117,9 +171,9 @@ function pakaiPola(data,nama){
   const m=data.masukan;
   M={...M,Sl:+m.panjang||M.Sl,Is:+m.dalam||M.Is,Wbg:+m.pinggang||M.Wbg,Hg:+m.panggul||M.Hg,Hw:+m.lingkarBawah||M.Hw};
   if(Array.isArray(data.editor)&&data.editor.length)pieces=data.editor;
-  pieces.forEach(p=>{if(p.kind==='front'||p.kind==='back')p.scale=M.Sl/103});
+  pieces.forEach(p=>{if(p.kind==='front'||p.kind==='back')p.scale=1}); M.kemiringanSisi=+m.kemiringanSisi||2.5;
   document.querySelector('.note').textContent=`Pola aktif: ${namaPola} · resep ${data.resep||'-'} · Sl ${M.Sl} · Is ${M.Is} · Hg ${M.Hg} · Wbg ${M.Wbg} · Hw ${M.Hw} · kemiringan sisi ${m.kemiringanSisi??'-'}`;
-  render();
+  posisiDart(); render();
 }
 $('openPattern').onclick=()=>$('filePattern').click();
 $('filePattern').onchange=async e=>{
