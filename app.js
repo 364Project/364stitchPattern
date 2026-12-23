@@ -110,11 +110,12 @@ function render(){ posisiDart();
  board.setAttribute('viewBox',`${360-360/zoom} ${260-260/zoom} ${720/zoom} ${520/zoom}`);
  document.querySelector('.boardWrap').classList.toggle('nogrid',!grid);
  board.innerHTML=pieces.filter(p=>p.visible).map(p=>`
-  <g class="piece ${p.id===sel?'sel':''}" data-id="${p.id}" transform="translate(${p.x},${p.y}) rotate(${p.rot}) scale(${p.scale})">
+  <g class="piece ${p.id===sel?'sel':''}" data-id="${p.id}" transform="translate(${p.x},${p.y}) rotate(${p.rot} 70 215) scale(${p.scale})">
    <path class="outline" d="${shape(p)}" fill="${p.kind==='back'?'rgba(120,180,190,.55)':p.kind==='front'?'rgba(240,180,140,.65)':'rgba(180,210,160,.6)'}" stroke="#2b2118" stroke-width="1.6"/>
    ${guide?guides(p):''}
    ${darts(p,'kupnad')}${darts(p,'lipit')}
    ${letters?`<text x="48" y="230" font-weight="700" font-size="15">${p.kind==='front'?'DEPAN':p.kind==='back'?'BELAKANG':''}</text><text x="8" y="14" fill="#c62f22" font-weight="700">A</text><text x="112" y="14" fill="#c62f22" font-weight="700">O</text>`:''}
+  ${p.id===sel?`<line x1="70" y1="0" x2="70" y2="-34" stroke="#c62f22" stroke-dasharray="4 3"/><g class="rotHandle" data-id="${p.id}" style="cursor:grab"><circle cx="70" cy="-46" r="16" fill="#fff" stroke="#c62f22" stroke-width="2"/><text x="70" y="-40" text-anchor="middle" font-size="18" fill="#c62f22">↻</text></g><text x="70" y="-68" text-anchor="middle" font-size="13" font-weight="700" fill="#c62f22">${Math.round(p.rot)}°</text>`:''}
   </g>`).join('')+(tool==='Potong'?`<line x1="20" x2="700" y1="${cutY}" y2="${cutY}" stroke="#c62f22" stroke-width="2" stroke-dasharray="8 6"/><circle cx="20" cy="${cutY}" r="7" fill="#fff" stroke="#c62f22"/><circle cx="700" cy="${cutY}" r="7" fill="#fff" stroke="#c62f22"/>`:'');
  bindBoard(); renderDarts(); renderLayers(); bindTools2();
 }
@@ -168,11 +169,19 @@ $('save').onclick=()=>{localStorage.setItem('pattern-jadi',JSON.stringify(pieces
 try{const s=JSON.parse(localStorage.getItem('pattern-jadi'));if(s?.length)pieces=s}catch(e){}
 function pos(e){const r=board.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720/zoom+(360-360/zoom),y:(e.clientY-r.top)/r.height*520/zoom+(260-260/zoom)}}
 function bindBoard(){
+ document.querySelectorAll('.rotHandle').forEach(el=>{
+  el.onpointerdown=e=>{e.preventDefault();e.stopPropagation();sel=el.dataset.id;const p=selected();snapshot();
+   const cx=p.x+70,cy=p.y+215,start=pos(e),a0=Math.atan2(start.y-cy,start.x-cx)*180/Math.PI,or=p.rot;
+   const move=ev=>{const q=pos(ev);let r=or+Math.atan2(q.y-cy,q.x-cx)*180/Math.PI-a0;
+     if(snap)r=Math.round(r/15)*15; p.rot=((r+180)%360+360)%360-180;render()};
+   const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up)};
+   addEventListener('pointermove',move);addEventListener('pointerup',up)};
+ });
  document.querySelectorAll('.piece').forEach(el=>{
   el.onpointerdown=e=>{e.preventDefault();sel=el.dataset.id;const p=selected(),start=pos(e),ox=p.x,oy=p.y,or=p.rot;snapshot();
    if(tool==='Kupnad'||tool==='Lipit'){const type=tool==='Kupnad'?'kupnad':'lipit';
      p[type].push({id:nid(),x:Math.max(15,Math.min(120,start.x-p.x)),length:type==='lipit'?152:52,width:2,angle:p.kind==='front'?91.7:90});render();return}
-   const move=ev=>{const q=pos(ev);if(tool==='Putar')p.rot=or+(q.x-start.x)/2;else{p.x=ox+q.x-start.x;p.y=oy+q.y-start.y;if(snap){p.x=Math.round(p.x/8)*8;p.y=Math.round(p.y/8)*8}}render()};
+   const cx=p.x+70,cy=p.y+215,a0=Math.atan2(start.y-cy,start.x-cx)*180/Math.PI;const move=ev=>{const q=pos(ev);if(tool==='Putar'){let r=or+Math.atan2(q.y-cy,q.x-cx)*180/Math.PI-a0;if(snap)r=Math.round(r/15)*15;p.rot=((r+180)%360+360)%360-180}else{p.x=ox+q.x-start.x;p.y=oy+q.y-start.y;if(snap){p.x=Math.round(p.x/8)*8;p.y=Math.round(p.y/8)*8}}render()};
    const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up)};
    addEventListener('pointermove',move);addEventListener('pointerup',up);render()};
  });
@@ -229,6 +238,12 @@ function showPage(n){
  $('tab1').className='tab '+(n===1?'on':'off'); $('tab2').className='tab '+(n===2?'on':'off');
  document.querySelector('h1').textContent=n===1?'Pola & Ukuran':'Pattern Jadi';
  if(n===1)drawPage1(); else render();
+}
+
+function stepSVG(){
+ const c=calcPola();
+ if(step===11){
+  $('preview').innerHTML=stepSVG();
 }
 function drawPage1(){
  const c=calcPola(), f1=n=>n.toFixed(1), f2=n=>n.toFixed(2);
