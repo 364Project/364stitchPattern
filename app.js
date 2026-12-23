@@ -1,14 +1,18 @@
+let kampuhOn=true,kampuhCm=1;
 if(typeof cut==='undefined')var cut={x:360,y:270,ang:0};
 // Bagian 2: editor + halaman 1
 
+function clipsOf(p){return p.clips||(p.clip?[p.clip]:[])}
 function clipPoly(p){
- if(!p.clip)return '';
- const {nx,ny,d}=p.clip; let poly=[[-400,-400],[600,-400],[600,900],[-400,900]];
- const out=[];
- for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=nx*a[0]+ny*a[1]-d,db=nx*b[0]+ny*b[1]-d;
-  if(da<=0)out.push(a);
-  if((da<0)!==(db<0)){const t=da/(da-db);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}
- return out.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ');
+ let poly=[[-400,-400],[700,-400],[700,1000],[-400,1000]];
+ for(const {nx,ny,d} of clipsOf(p)){
+  const out=[];
+  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=nx*a[0]+ny*a[1]-d,db=nx*b[0]+ny*b[1]-d;
+   if(da<=0)out.push(a);
+   if((da<0)!==(db<0)){const t=da/(da-db);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}
+  poly=out;
+ }
+ return poly.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ');
 }
 
 function bboxLokal(p){
@@ -43,7 +47,7 @@ function jarakSVG(){
    if(d2<best.d)best={d:d2,a:q2,b:B[j]};
   }
   const cm=best.d/4,mx=(best.a[0]+best.b[0])/2,my=(best.a[1]+best.b[1])/2;
-  const label=cm<0.05?'nempel / tumpang tindih':`jarak tepi ${cm.toFixed(1)} cm`;
+  const dx=Math.abs(best.b[0]-best.a[0])/4,dy=Math.abs(best.b[1]-best.a[1])/4;const label=cm<0.05?'nempel / tumpang tindih':`tepi ${cm.toFixed(1)} · ↔${dx.toFixed(1)} ↕${dy.toFixed(1)} cm`;
   return `<line x1="${best.a[0]}" y1="${best.a[1]}" x2="${best.b[0]}" y2="${best.b[1]}" stroke="#146b5d" stroke-width="2"/><circle cx="${best.a[0]}" cy="${best.a[1]}" r="4.5" fill="#146b5d"/><circle cx="${best.b[0]}" cy="${best.b[1]}" r="4.5" fill="#146b5d"/><g><rect x="${mx-82}" y="${my-26}" width="164" height="24" rx="12" fill="#fff" stroke="#146b5d"/><text x="${mx}" y="${my-9}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#146b5d">${label}</text></g>`;
  }).join('');
 }
@@ -67,7 +71,7 @@ function potongSekarang(){
  const d=lnx*lx+lny*ly;
  snapshot();
  const q=structuredClone(p);q.id=nid();q.name=p.name+' (potongan)';
- p.clip={nx:lnx,ny:lny,d}; q.clip={nx:-lnx,ny:-lny,d:-d};
+ p.clips=[...clipsOf(p),{nx:lnx,ny:lny,d}];delete p.clip; q.clips=[...clipsOf(q),{nx:-lnx,ny:-lny,d:-d}];delete q.clip;
  q.x+=nx*28;q.y+=ny*28; // geser hasil potongan biar kelihatan kebelah
  pieces.push(q);sel=q.id;render();
 }
@@ -92,14 +96,14 @@ function render(){ posisiDart();
  $('tools2').innerHTML=`<button id="zin">⌕ ${Math.round(zoom*100)}%</button><button id="fit">⛶ Pas layar</button>
  <button id="tglGrid">${grid?'Kotak nyala':'Kotak mati'}</button><button id="tglSnap">${snap?'Nempel nyala':'Nempel mati'}</button>
  <button id="tglGuide">${guide?'Garis bantu nyala':'Garis bantu mati'}</button><button id="tglLetters">${letters?'Huruf nyala':'Huruf mati'}</button>
- <button id="undo" ${history.length?'':'disabled'}>↩ Urung</button><button id="redo" ${future.length?'':'disabled'}>↪ Ulang</button><button id="newPiece">+ Pola baru</button>`;
+ <button id="undo" ${history.length?'':'disabled'}>↩ Urung</button><button id="redo" ${future.length?'':'disabled'}>↪ Ulang</button><button id="newPiece">+ Pola baru</button><button id="tglKampuh">${kampuhOn?'Kampuh nyala':'Kampuh mati'}</button><button id="kampuhCm">Kampuh ${kampuhCm} cm</button>`;
  document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;render()});
  $('hint').textContent=HINTS[tool];
  board.setAttribute('viewBox',`${360-360/zoom} ${260-260/zoom} ${720/zoom} ${520/zoom}`);
  document.querySelector('.boardWrap').classList.toggle('nogrid',!grid);
- board.innerHTML='<defs>'+pieces.filter(p=>p.visible&&p.clip).map(p=>`<clipPath id="clip-${p.id}"><polygon points="${clipPoly(p)}"/></clipPath>`).join('')+'</defs>'+pieces.filter(p=>p.visible).map(p=>`
+ board.innerHTML='<defs>'+pieces.filter(p=>p.visible&&clipsOf(p).length).map(p=>`<clipPath id="clip-${p.id}"><polygon points="${clipPoly(p)}"/></clipPath>`).join('')+'</defs>'+pieces.filter(p=>p.visible).map(p=>`
   <g class="piece ${p.id===sel?'sel':''}" data-id="${p.id}" transform="translate(${p.x},${p.y}) rotate(${p.rot} 70 215) scale(${p.scale})">
-   <g ${p.clip?`clip-path="url(#clip-${p.id})"`:``}><path class="outline" d="${shape(p)}" fill="${p.kind==='back'?'rgba(120,180,190,.55)':p.kind==='front'?'rgba(240,180,140,.65)':'rgba(180,210,160,.6)'}" stroke="#2b2118" stroke-width="1.6"/>
+   <g ${clipsOf(p).length?`clip-path="url(#clip-${p.id})"`:``}>${kampuhOn?`<path d="${shape(p)}" fill="none" stroke="rgba(217,119,6,.45)" stroke-width="${kampuhCm*8}" stroke-linejoin="round"/>`:``}<path class="outline" d="${shape(p)}" fill="${p.kind==='back'?'rgba(120,180,190,.55)':p.kind==='front'?'rgba(240,180,140,.65)':'rgba(180,210,160,.6)'}" stroke="#2b2118" stroke-width="1.6"/>
    ${guide?guides(p):''}
    ${darts(p,'kupnad')}${darts(p,'lipit')}
    ${letters?lettersSVG(p):''}${p.kind==='comp'?`<text x="6" y="-6" font-size="11" font-weight="700" fill="#2b2118">${p.name}</text>`:''}
@@ -143,16 +147,29 @@ function bindTools2(){
  $('tglGuide').onclick=()=>{guide=!guide;render()}; $('tglLetters').onclick=()=>{letters=!letters;render()};
  $('undo').onclick=()=>{future.push(JSON.stringify(pieces));pieces=JSON.parse(history.pop());render()};
  $('redo').onclick=()=>{history.push(JSON.stringify(pieces));pieces=JSON.parse(future.pop());render()};
- $('newPiece').onclick=()=>addComponent('Pola baru');
+ $('newPiece').onclick=()=>addComponent('Pola baru'); $('tglKampuh').onclick=()=>{kampuhOn=!kampuhOn;render()}; $('kampuhCm').onclick=()=>{const v=parseFloat(prompt('Lebar kampuh (cm):',kampuhCm));if(v>0)kampuhCm=v;render()};
  const c=$('cutNow'); if(c)c.onclick=potongSekarang;
 }
-function addComponent(name){snapshot();const p={id:nid(),name,kind:'comp',x:120+Math.random()*250,y:330,rot:0,scale:1,visible:true,checked:false,kupnad:[],lipit:[]};pieces.push(p);sel=p.id;render()}
+function gabung(list){
+ const grup={};
+ list.forEach(p=>{(grup[p.kind]=grup[p.kind]||[]).push(p)});
+ let gabungAda=false;
+ Object.values(grup).forEach(g=>{
+  if(g.length<2)return;gabungAda=true;
+  const utama=g[0];delete utama.clip;utama.clips=[];utama.checked=false;
+  utama.name=utama.name.replace(/ \(potongan\)/g,'');
+  pieces=pieces.filter(p=>p===utama||!g.includes(p));sel=utama.id;
+ });
+ if(!gabungAda)alert('Centang dulu minimal 2 potongan dari pola yang sama bro, baru gabung.');
+ render();
+}
+function addComponent(name){snapshot();const p={id:nid(),name,kind:'comp',x:60+Math.random()*180,y:60+Math.random()*60,rot:0,scale:1,visible:true,checked:false,kupnad:[],lipit:[]};pieces.push(p);sel=p.id;render()}
 $('components').innerHTML=COMPONENTS.map(n=>`<button>+ ${n}</button>`).join('');
 [...$('components').children].forEach((b,i)=>b.onclick=()=>addComponent(COMPONENTS[i]));
 $('addKup').onclick=()=>{snapshot();selected().kupnad.push({id:nid(),x:65,length:52,width:2,angle:90});render()};
 $('addLip').onclick=()=>{snapshot();selected().lipit.push({id:nid(),x:65,length:152,width:2,angle:91.7});render()};
-$('mergeChecked').onclick=()=>{snapshot();pieces.forEach(p=>p.checked=false);render()};
-$('mergeVisible').onclick=()=>render();
+$('mergeChecked').onclick=()=>{snapshot();gabung(pieces.filter(p=>p.checked))};
+$('mergeVisible').onclick=()=>{snapshot();gabung(pieces.filter(p=>p.visible&&clipsOf(p).length))};
 $('save').onclick=()=>{localStorage.setItem('pattern-jadi',JSON.stringify(pieces));$('save').textContent='✓ Tersimpan';setTimeout(()=>$('save').textContent='▣ Simpan',1200)};
 try{const s=JSON.parse(localStorage.getItem('pattern-jadi'));if(s?.length)pieces=s}catch(e){}
 function pos(e){const r=board.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720/zoom+(360-360/zoom),y:(e.clientY-r.top)/r.height*520/zoom+(260-260/zoom)}}
