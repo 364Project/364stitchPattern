@@ -1,5 +1,4 @@
 let kampuhOn=true,kampuhCm=1;
-if(typeof cut==='undefined')var cut={x:360,y:270,ang:0};
 // Bagian 2: editor + halaman 1
 
 function clipsOf(p){return p.clips||(p.clip?[p.clip]:[])}
