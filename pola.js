@@ -63,6 +63,7 @@ function shape(p){
   if(n.includes('golbi')&&n.includes('lapisan'))return `M2,2 H26 V88 Q26,104 12,104 H2 Z`;
   if(n.includes('golbi'))return `M2,2 H30 V84 Q30,104 14,104 H2 Z`;
   if(n.includes('bobok')&&!n.includes('kantong')&&!n.includes('lapisan'))return `M2,2 H62 V18 H2 Z`;
+  if(n.includes('lapisan')&&n.includes('depan'))return `M16,2 H82 V126 Q82,142 64,142 H46 Q28,142 28,124 V82 L60,36 Q46,16 16,8 Z M34,80 L64,38`;
   if(n.includes('lapisan saku')||n.includes('lapisan bobok'))return `M2,2 H74 V42 H2 Z`;
   if(n.includes('kantong')&&n.includes('atas'))return `M14,2 H86 V104 Q86,132 50,132 Q14,132 14,104 Z`;
   if(n.includes('kantong'))return `M2,2 H74 V108 Q74,136 38,136 Q2,136 2,108 Z`;
