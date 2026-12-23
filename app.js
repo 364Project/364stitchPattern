@@ -91,12 +91,12 @@ function lettersSVG(p){
  }
  return '';
 }
-function render(){ posisiDart();
+function render(){ try{posisiDart()}catch(e){}
  $('tools').innerHTML=TOOLS.map(t=>`<button data-tool="${t.split(' ')[1]}" class="${tool===t.split(' ')[1]?'active':''}">${t}</button>`).join('')+(tool==='Potong'?'<button id="cutNow" class="active">✂ Potong sekarang</button>':'');
  $('tools2').innerHTML=`<button id="zin">⌕ ${Math.round(zoom*100)}%</button><button id="fit">⛶ Pas layar</button>
  <button id="tglGrid">${grid?'Kotak nyala':'Kotak mati'}</button><button id="tglSnap">${snap?'Nempel nyala':'Nempel mati'}</button>
  <button id="tglGuide">${guide?'Garis bantu nyala':'Garis bantu mati'}</button><button id="tglLetters">${letters?'Huruf nyala':'Huruf mati'}</button>
- <button id="undo" ${history.length?'':'disabled'}>↩ Urung</button><button id="redo" ${future.length?'':'disabled'}>↪ Ulang</button><button id="newPiece">+ Pola baru</button><button id="tglKampuh">${kampuhOn?'Kampuh nyala':'Kampuh mati'}</button><button id="kampuhCm">Kampuh ${kampuhCm} cm</button>`;
+ <button id="undo" ${history.length?'':'disabled'}>↩ Urung</button><button id="redo" ${future.length?'':'disabled'}>↪ Ulang</button><button id="newPiece">+ Pola baru</button><button id="tglKampuh">${kampuhOn?'Kampuh nyala':'Kampuh mati'}</button><button id="kampuhCm">Kampuh ${kampuhCm} cm</button><button id="resetMeja">↺ Pola awal</button>`;
  document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;render()});
  $('hint').textContent=HINTS[tool];
  board.setAttribute('viewBox',`${360-360/zoom} ${260-260/zoom} ${720/zoom} ${520/zoom}`);
@@ -147,7 +147,7 @@ function bindTools2(){
  $('tglGuide').onclick=()=>{guide=!guide;render()}; $('tglLetters').onclick=()=>{letters=!letters;render()};
  $('undo').onclick=()=>{future.push(JSON.stringify(pieces));pieces=JSON.parse(history.pop());render()};
  $('redo').onclick=()=>{history.push(JSON.stringify(pieces));pieces=JSON.parse(future.pop());render()};
- $('newPiece').onclick=()=>addComponent('Pola baru'); $('tglKampuh').onclick=()=>{kampuhOn=!kampuhOn;render()}; $('kampuhCm').onclick=()=>{const v=parseFloat(prompt('Lebar kampuh (cm):',kampuhCm));if(v>0)kampuhCm=v;render()};
+ $('newPiece').onclick=()=>addComponent('Pola baru'); $('resetMeja').onclick=()=>{if(confirm('Balikin meja ke pola depan & belakang awal?')){localStorage.removeItem('pattern-jadi');location.reload()}}; $('tglKampuh').onclick=()=>{kampuhOn=!kampuhOn;render()}; $('kampuhCm').onclick=()=>{const v=parseFloat(prompt('Lebar kampuh (cm):',kampuhCm));if(v>0)kampuhCm=v;render()};
  const c=$('cutNow'); if(c)c.onclick=potongSekarang;
 }
 function gabung(list){
@@ -171,7 +171,13 @@ $('addLip').onclick=()=>{snapshot();selected().lipit.push({id:nid(),x:65,length:
 $('mergeChecked').onclick=()=>{snapshot();gabung(pieces.filter(p=>p.checked))};
 $('mergeVisible').onclick=()=>{snapshot();gabung(pieces.filter(p=>p.visible&&clipsOf(p).length))};
 $('save').onclick=()=>{localStorage.setItem('pattern-jadi',JSON.stringify(pieces));$('save').textContent='✓ Tersimpan';setTimeout(()=>$('save').textContent='▣ Simpan',1200)};
-try{const s=JSON.parse(localStorage.getItem('pattern-jadi'));if(s?.length)pieces=s}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('pattern-jadi'));
+ if(Array.isArray(s)&&s.length){
+  const bersih=s.filter(p=>p&&p.kind&&isFinite(p.x)&&isFinite(p.y)&&p.x>-250&&p.x<850&&p.y>-250&&p.y<650)
+   .map(p=>({kupnad:[],lipit:[],rot:0,scale:1,visible:true,checked:false,...p}));
+  if(bersih.length&&bersih.some(p=>p.visible))pieces=bersih;
+  else localStorage.removeItem('pattern-jadi');
+ }}catch(e){localStorage.removeItem('pattern-jadi')}
 function pos(e){const r=board.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720/zoom+(360-360/zoom),y:(e.clientY-r.top)/r.height*520/zoom+(260-260/zoom)}}
 function bindBoard(){
  document.querySelectorAll('.rotHandle').forEach(el=>{
