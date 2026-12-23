@@ -7,7 +7,7 @@ let pieces=[
  {id:'front',name:'Celana Depan',kind:'front',x:90,y:35,rot:0,scale:1,visible:true,checked:false,kupnad:[],lipit:[{id:nid(),x:62,length:150,width:M.lipit,angle:91.7}]}
 ];
 const COMPONENTS=['Kantong Saku Depan Bawah','Kantong Saku Depan Atas','Kantong Saku Belakang Bobok','Lapisan Saku Depan Bobok','Lapisan Saku Depan Atas','Lapisan Golbi','Ban Pinggang Kanan','Lapisan Golbi','Ban Pinggang Kiri','Kolong Sabuk','Lapisan Bobok','Bobok','Golbi'];
-let tool='Geser',sel='front',zoom=1,grid=true,guide=true,letters=true,snap=true,cutY=260,history=[],future=[];
+let tool='Geser',sel='front',zoom=1,grid=true,guide=true,letters=true,snap=true,cut={x:360,y:270,ang:0},history=[],future=[];
 const $=id=>document.getElementById(id), board=$('board');
 const TOOLS=['✋ Geser','↻ Putar','△ Kupnad','⌄ Lipit','✂ Potong'];
 const HINTS={Geser:'Seret potongan untuk menggeser. Seret latar untuk menggeser meja. Zoom: cubit dua jari, gulir mouse, atau klik dua kali pada meja. Gagang ↻ memutar, gagang ⤡ mengubah ukuran.',
@@ -54,6 +54,19 @@ function shape(p){
   const ox=-Math.min(c.uX,c.kBack,c.mBack)+2, oy=-Math.min(c.tY,c.uY)+2;
   const X=x=>(x+ox)*PS, Y=y=>(y+oy)*PS;
   return `M ${X(c.uX)} ${Y(c.uY)} Q ${X((c.uX+c.tX)/2)} ${Y((c.uY+c.tY)/2+1)} ${X(c.tX)} ${Y(c.tY)} L ${X(c.sX)} ${Y(c.yPinggul)} C ${X(c.sX+1)} ${Y(c.yPinggul+2.5)}, ${X(c.rX-7)} ${Y(c.rY)}, ${X(c.rX)} ${Y(c.rY)} L ${X(c.lBack)} ${Y(c.yLutut)} L ${X(c.jBack)} ${Y(c.SI)} L ${X(c.kBack)} ${Y(c.SI)} L ${X(c.mBack)} ${Y(c.yLutut)} C ${X(c.mBack-.9)} ${Y(c.yLutut-16)}, ${X(c.uX+.55)} ${Y(c.uY+8)}, ${X(c.uX)} ${Y(c.uY)} Z`;
+ }
+
+ if(p.kind==='comp'){
+  const n=(p.name||'').toLowerCase(),W=M.Wbg;
+  if(n.includes('ban pinggang'))return `M2,2 H${W*2+8} V34 H2 Z M2,18 H${W*2+8}`;
+  if(n.includes('kolong'))return `M2,2 H162 V18 H2 Z M42,2 V18 M82,2 V18 M122,2 V18`;
+  if(n.includes('golbi')&&n.includes('lapisan'))return `M2,2 H26 V88 Q26,104 12,104 H2 Z`;
+  if(n.includes('golbi'))return `M2,2 H30 V84 Q30,104 14,104 H2 Z`;
+  if(n.includes('bobok')&&!n.includes('kantong')&&!n.includes('lapisan'))return `M2,2 H62 V18 H2 Z`;
+  if(n.includes('lapisan saku')||n.includes('lapisan bobok'))return `M2,2 H74 V42 H2 Z`;
+  if(n.includes('kantong')&&n.includes('atas'))return `M14,2 H86 V104 Q86,132 50,132 Q14,132 14,104 Z`;
+  if(n.includes('kantong'))return `M2,2 H74 V108 Q74,136 38,136 Q2,136 2,108 Z`;
+  return `M5,5 H95 V75 Q95,105 60,105 H5 Z`;
  }
  return 'M5,5 H95 V75 Q95,105 60,105 H5 Z';
 }
