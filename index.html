@@ -1,75 +1,57 @@
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pola Engine - mesin resep pola jahit</title>
-<link rel="stylesheet" href="src/ui/gaya.css">
-</head>
+<!DOCTYPE html>
+<html lang="id"><head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio Pola — Pattern Jadi</title>
+<link rel="stylesheet" href="style.css"></head>
 <body>
-<header><h1>Pola Engine <small>kerangka v0.1</small></h1></header>
+<header>
+ <div><div class="brand">STUDIO POLA</div><h1>Pattern Jadi</h1></div>
+ <button id="save" class="save">▣ Simpan</button>
+</header>
+<nav class="tabs"><button class="tab off">1 · Pola &amp; Ukuran</button><button class="tab on">2 · Pattern Jadi</button></nav>
 <main>
-  <section class="panel" id="panelUkuran">
-    <h2>1. Resep &amp; ukuran</h2>
-    <label>Resep <select id="selResep"></select></label>
-    <div id="pilihan"></div>
-    <label>Nomor ukuran <select id="selNomor"></select></label>
-    <div id="masukan" class="grid"></div>
-    <label class="cek"><input type="checkbox" id="cekKampuh" checked> Tampilkan kampuh</label>
-    <label class="cek"><input type="checkbox" id="cekTitik" checked> Tampilkan titik</label>
-    <label class="cek"><input type="checkbox" id="cekBantu" checked> Garis bantu</label>
-  </section>
+ <section class="toolbar" id="tools"></section>
+ <section class="toolbar small" id="tools2"></section>
+ <div class="boardWrap"><svg id="board" viewBox="0 0 720 520"></svg></div>
+ <p class="hint" id="hint"></p>
+ <div class="note">Pattern jadi digambar dari ukuran Sl, Is, Hg, Wbg, Hw — garis bantu &amp; hurufnya ikut. Tinggal diubah di sini.</div>
 
-  <section class="panel" id="panelPreview">
-    <h2>2. Pola</h2>
-    <div id="galat" role="alert" hidden></div>
-    <div id="pratinjau"></div>
-    <div class="baris">
-      <button id="btnDXF" class="utama">Unduh DXF (mm, 1:1)</button>
-      <button id="btnSVG">Unduh SVG</button>
-    </div>
-    <p class="catatan" id="infoDXF"></p>
-  </section>
+ <section class="card"><h2>△ Kupnad &amp; Lipit</h2><p id="dartInfo"></p>
+  <div class="row"><button id="addKup">△ Tambah kupnad</button><button id="addLip">⌄ Tambah lipit</button></div>
+  <div id="dartList"></div>
+ </section>
 
-  <section class="panel" id="panelOperasi">
-    <h2>3. Pecah pola</h2>
-    <label>Potongan <select id="opPotongan"></select></label>
-    <label>Jenis
-      <select id="opJenis">
-        <option value="sebarSejajar">Perpanjang / perlebar (sebar sejajar)</option>
-        <option value="sebarTitikPutar">Buka bukaan (sebar titik putar)</option>
-        <option value="belah">Belah jadi dua</option>
-      </select>
-    </label>
-    <div id="opSejajar">
-      <label>Arah garis potong
-        <select id="opOrientasi"><option value="H">Mendatar (memanjang ke bawah/atas)</option><option value="V">Tegak (melebar ke kiri/kanan)</option></select>
-      </label>
-      <label>Posisi garis: sejajar titik <select id="opTitikAcuan"></select></label>
-      <label>Geser dari titik (cm) <input type="number" id="opOffset" value="0" step="0.5"></label>
-      <label>Bagian yang bergerak <select id="opArah"></select></label>
-      <label>Jarak (cm) <input type="number" id="opJarak" value="5" step="0.5" min="0.1"></label>
-    </div>
-    <div id="opPutar" hidden>
-      <label>Engsel (titik di tepi) <select id="opEngsel"></select></label>
-      <label>Garis menuju titik <select id="opTujuan"></select></label>
-      <label>Lebar bukaan (cm) <input type="number" id="opBukaan" value="4" step="0.5" min="0.1"></label>
-    </div>
-    <div id="opBelah" hidden>
-      <p class="catatan">Memakai pengaturan arah garis dan posisi di atas.</p>
-    </div>
-    <div class="baris">
-      <button id="btnTerapkan" class="utama">Terapkan</button>
-      <button id="btnUrung">Urungkan</button>
-      <button id="btnReset">Reset</button>
-    </div>
-    <ol id="riwayat"></ol>
-    <div class="baris">
-      <button id="btnSimpan">Simpan proyek (.json)</button>
-      <label class="tombol">Buka proyek <input type="file" id="berkasProyek" accept=".json,application/json" hidden></label>
-    </div>
-  </section>
+ <section class="card"><h2>▦ Layer pola</h2><p>Layer teratas tampil paling depan. Centang untuk menyatukan.</p>
+  <div id="layers"></div>
+  <button class="wide green" id="mergeChecked">Satukan layer tercentang</button>
+  <button class="wide outline" id="mergeVisible">Satukan semua yang terlihat</button>
+ </section>
+
+ <section class="card"><h2>✂ Tambah komponen celana</h2>
+  <p>Saku depan kantongnya panjang membulat di bawah, saku belakang bobok lebar persegi — bentuknya memang beda. Kantong &amp; golbi nempel di polanya, ban pinggang/kolong sabuk/bobok jadi potongan lepas di bawah pola.</p>
+  <div id="components" class="compGrid"></div>
+ </section>
 </main>
-<script type="module" src="src/ui/app.js"></script>
-</body>
-</html>
+<script src="app.js"></script>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){if(navigator.userActivation&&navigator.userActivation.isActive)parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body></html>
