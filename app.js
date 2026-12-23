@@ -75,7 +75,25 @@ function posisiDart(){
  }
 }
 function darts(p,type){
- return p[type].map(d=>{
+ const c=calcPola();
+ return p[type].map((d,i)=>{
+  if(p.kind==='back'&&type==='kupnad'){
+   // nempel di garis pinggang U-T, tegak lurus garis itu
+   const ox=-Math.min(c.uX,c.kBack,c.mBack)+2, oy=-Math.min(c.tY,c.uY)+2;
+   const X=x=>(x+ox)*PS, Y=y=>(y+oy)*PS;
+   let dx=c.tX-c.uX, dy=c.tY-c.uY; const L=Math.hypot(dx,dy); dx/=L; dy/=L;
+   let px=-dy, py=dx; if(py<0){px=-px;py=-py} // arah masuk ke pola
+   const fr=i===0?.25:.55, len=i===0?7.5:9.5, w=d.width;
+   const cx=c.uX+(c.tX-c.uX)*fr, cy=c.uY+(c.tY-c.uY)*fr;
+   const x1=cx-dx*w/2, y1=cy-dy*w/2, x2=cx+dx*w/2, y2=cy+dy*w/2;
+   const ax=cx+px*len, ay=cy+py*len;
+   return `<path d="M${X(x1)},${Y(y1)} L${X(ax)},${Y(ay)} L${X(x2)},${Y(y2)}" fill="rgba(198,47,34,.18)" stroke="#c62f22" stroke-width="1.6"/>`;
+  }
+  if(p.kind==='front'&&type==='lipit'){
+   const ox=-Math.min(c.sideWaistX,c.kx,c.mx)+2, oy=2;
+   const X=x=>(x+ox)*PS, Y=y=>(y+oy)*PS;
+   return `<path d="M${X(c.pleatX)},${Y(0)} V${Y(18)} M${X(c.lipatan)},${Y(0)} V${Y(18)}" stroke="#146b5d" stroke-width="2.4" stroke-dasharray="7 5" fill="none"/>`;
+  }
   const w=d.width*4, a=(d.angle-90)*Math.PI/180, dx=Math.sin(a)*d.length, dy=Math.cos(a)*d.length;
   if(type==='kupnad')return `<path d="M${d.x-w/2},2 L${d.x+dx},${2+dy} L${d.x+w/2},2" fill="rgba(198,47,34,.18)" stroke="#c62f22"/>`;
   return `<path d="M${d.x-w/2},2 L${d.x-w/2+dx},${2+dy} M${d.x+w/2},2 L${d.x+w/2+dx},${2+dy}" stroke="#146b5d" stroke-width="3" stroke-dasharray="7 5" fill="none"/>`;
@@ -191,3 +209,45 @@ function unduhPola(){
   a.download=namaPola+'.json'; a.click(); URL.revokeObjectURL(a.href);
 }
 $('saveAs').onclick=unduhPola;
+
+// ===== Halaman 1: Pola & Ukuran =====
+let step=11;
+const STEPS=[
+[1,'Kerangka dasar','Tarik Vertikal 1 + 5 garis datar: Pinggang, Pinggul, Pesak, Lutut, Bawah. Titik A-E di Vertikal 1.'],
+[2,'Lebar & lipatan','F di Garis Pinggul, G di Garis Pesak, Vertikal 2 lipatan di G/2. H silang lipatan+lutut, I silang lipatan+bawah.'],
+[3,'Bawah & lutut','I-J = I-K = 10, H-L = H-M = 11. Tarik M-K, J-L, bawah K-J, dan L-G.'],
+[4,'Crotch curve','O-F turun ke +0,5 di Garis Pinggul. Helper naik Fcw/2 dari Pesak, kurva dari +0,5 ke G.'],
+[5,'Pinggang & side seam','N = Wbg/4 + lipit 2 ke kiri dari CF, naik 0,7. Tarik N-O, N-B, kurva B-M, lipit di creaseline.'],
+[6,'Belakang: lebarnya','Creaseline belakang +1,25. Bcw dan lebar belakang dari P ke Q. Lutut & bawah +2 tiap sisi.'],
+[7,'Belakang: seat seam & inseam','Slant 2,5 naik di side seam ke S. R turun 1 dari Garis Pesak. Inseam R-L\', kurva seat S-R.'],
+[8,'Belakang: tinggi centre back','Side seam depan dipindah naik sisi belakang, busur +0,5 dari Pp motong centre back di T.'],
+[9,'Belakang: pinggang & kupnad','Pinggang belakang dari T ke U. Kupnad 2x7,5 dan 2,5x9,5 tegak lurus garis pinggang U-T.'],
+[10,'Check','Kontrol longgar pinggul, pinggang, bawah, dan inseam.'],
+[11,'Semua/Final','Depan dan belakang terpisah, bersih tanpa garis bantu dan titik.']];
+function showPage(n){
+ $('page1').hidden=n!==1; $('page2').hidden=n!==2;
+ $('tab1').className='tab '+(n===1?'on':'off'); $('tab2').className='tab '+(n===2?'on':'off');
+ document.querySelector('h1').textContent=n===1?'Pola & Ukuran':'Pattern Jadi';
+ if(n===1)drawPage1(); else render();
+}
+function drawPage1(){
+ const c=calcPola(), f1=n=>n.toFixed(1), f2=n=>n.toFixed(2);
+ $('inputs').innerHTML=[['Sl','Panjang sisi'],['Is','Panjang pesak'],['Hg','Lingkar pinggul'],['Wbg','Lingkar pinggang'],['Hw','Lebar bawah']]
+  .map(([k,l])=>`<label>${k} ${l}<br><input type="number" step="0.1" value="${M[k]}" data-m="${k}"></label>`).join('');
+ document.querySelectorAll('[data-m]').forEach(i=>i.oninput=()=>{M[i.dataset.m]=+i.value||0;drawPage1()});
+ $('calcInfo').textContent=`Pinggul naik ${f1(c.hipNaik)} · Pesak ${f1(c.yPesak)} · Lutut ${f1(c.yLutut)} · F ${f1(c.lebarPinggul)} · Fcw ${f1(c.fcw)} · G ${f1(c.lebarPesak)} · Lipatan ${f1(c.lipatan)} · Bcw ${f1(c.bcw)} · Lebar belakang ${f1(c.backWidth)} · Pinggang depan ${f1(c.waistWidth)} · Pinggang belakang ${f1(c.backWaist)}`;
+ $('stepBtns').innerHTML=STEPS.map(s=>`<button data-step="${s[0]}" class="${s[0]===step?'active':''}">${s[0]===10?'Check':s[0]===11?'Semua/Final':'Step '+s[0]}</button>`).join('');
+ document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{step=+b.dataset.step;drawPage1()});
+ const cur=STEPS[step-1];
+ $('stepTitle').textContent=cur[1]; $('stepText').textContent=cur[2];
+ $('stepFormula').textContent=step===11?'Final bersih: depan dan belakang terpisah.':'';
+ $('stepList').innerHTML='';
+ $('prevStep').disabled=step===1; $('nextStep').disabled=step===11;
+ const front={kind:'front',kupnad:[],lipit:[{width:M.lipit}]}, back={kind:'back',kupnad:[{width:M.kup1},{width:M.kup2}],lipit:[]};
+ $('preview').innerHTML=`
+  <g transform="translate(70,25)"><path d="${shape(front)}" fill="rgba(240,180,140,.65)" stroke="#2b2118" stroke-width="1.6"/>${step<11?guides(front):''}${darts(front,'lipit')}<text x="45" y="230" font-weight="700">DEPAN</text></g>
+  <g transform="translate(390,25)"><path d="${shape(back)}" fill="rgba(120,180,190,.55)" stroke="#2563a8" stroke-width="1.6"/>${step<11?guides(back):''}${darts(back,'kupnad')}<text x="45" y="230" font-weight="700">BELAKANG</text></g>`;
+}
+$('tab1').onclick=()=>showPage(1); $('tab2').onclick=()=>showPage(2);
+$('prevStep').onclick=()=>{step--;drawPage1()}; $('nextStep').onclick=()=>{step++;drawPage1()};
+$('toEditor').onclick=()=>showPage(2);
