@@ -1,4 +1,4 @@
-let kampuhOn=true,kampuhCm=1;
+let kampuhOn=true,kampuhCm=1,kampuhBawah=4;
 // Bagian 2: editor + halaman 1
 
 function clipsOf(p){return p.clips||(p.clip?[p.clip]:[])}
@@ -15,13 +15,23 @@ function clipPoly(p){
 }
 
 function bboxLokal(p){
- if(p.kind==='front'||p.kind==='back')return[0,0,145,435];
- const n=(p.name||'').toLowerCase();
- if(n.includes('ban pinggang'))return[0,0,M.Wbg*2+10,36];
- if(n.includes('kolong'))return[0,0,164,20];
- if(n.includes('kantong'))return[0,0,88,138];
- if(n.includes('golbi'))return[0,0,32,106];
- return[0,0,100,110];
+ let bb;
+ if(p.kind==='front'||p.kind==='back')bb=[0,0,190,435];
+ else{const n=(p.name||'').toLowerCase();
+  if(n.includes('ban pinggang'))bb=[0,0,M.Wbg*2+10,36];
+  else if(n.includes('kolong'))bb=[0,0,164,20];
+  else if(n.includes('kantong'))bb=[0,0,88,138];
+  else if(n.includes('golbi'))bb=[0,0,32,106];
+  else if(n.includes('lapisan')&&n.includes('depan'))bb=[0,0,84,144];
+  else bb=[0,0,100,110];}
+ if(clipsOf(p).length){
+  const pts=clipPoly(p).split(' ').map(s=>s.split(',').map(Number)).filter(q=>isFinite(q[0]));
+  if(pts.length){
+   const xs=pts.map(q=>Math.max(bb[0],Math.min(bb[2],q[0]))),ys=pts.map(q=>Math.max(bb[1],Math.min(bb[3],q[1])));
+   return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+  }
+ }
+ return bb;
 }
 function sudutMeja(p){
  const [x1,y1,x2,y2]=bboxLokal(p),r=p.rot*Math.PI/180,cos=Math.cos(r),sin=Math.sin(r),s=p.scale||1;
@@ -33,6 +43,12 @@ function titikSegmen(p,a,b){
  const vx=b[0]-a[0],vy=b[1]-a[1],L=vx*vx+vy*vy||1;
  let t=((p[0]-a[0])*vx+(p[1]-a[1])*vy)/L;t=Math.max(0,Math.min(1,t));
  return[a[0]+vx*t,a[1]+vy*t];
+}
+function kampuhBawahSVG(p){
+ const bb=bboxLokal(p),penuh=(p.kind==='front'||p.kind==='back')?435:bb[3];
+ if(bb[3]<penuh-8)return ''; // ini potongan atas, bawahnya tepi potongan
+ const y=(p.kind==='front'||p.kind==='back')?420:bb[3]-2,h=kampuhBawah*4;
+ return `<path d="M${bb[0]+4},${y} H${bb[2]-4} V${y+h} H${bb[0]+4} Z" fill="rgba(217,119,6,.35)" stroke="rgba(217,119,6,.7)" stroke-dasharray="5 4"/><text x="${(bb[0]+bb[2])/2}" y="${y+h-3}" text-anchor="middle" font-size="10" font-weight="700" fill="#9a4d00">kampuh bawah ${kampuhBawah} cm</text>`;
 }
 function jarakSVG(){
  const s=selected(); if(!s||!s.visible)return '';
@@ -46,8 +62,8 @@ function jarakSVG(){
    const q2=titikSegmen(B[j],A[i],A[(i+1)%4]),d2=Math.hypot(B[j][0]-q2[0],B[j][1]-q2[1]);
    if(d2<best.d)best={d:d2,a:q2,b:B[j]};
   }
-  const cm=best.d/4,mx=(best.a[0]+best.b[0])/2,my=(best.a[1]+best.b[1])/2;
-  const dx=Math.abs(best.b[0]-best.a[0])/4,dy=Math.abs(best.b[1]-best.a[1])/4;const label=cm<0.05?'nempel / tumpang tindih':`jarak potongan ${cm.toFixed(1)} · ↔${dx.toFixed(1)} ↕${dy.toFixed(1)} cm`;
+  const ax=A.map(q=>q[0]),ay=A.map(q=>q[1]),bx=B.map(q=>q[0]),by=B.map(q=>q[1]);const gapX=Math.max(0,Math.max(Math.min(...ax),Math.min(...bx))-Math.min(Math.max(...ax),Math.max(...bx)));const gapY=Math.max(0,Math.max(Math.min(...ay),Math.min(...by))-Math.min(Math.max(...ay),Math.max(...by)));const cm=Math.hypot(gapX,gapY)/4,mx=(best.a[0]+best.b[0])/2,my=(best.a[1]+best.b[1])/2;
+  const dx=gapX/4,dy=gapY/4;const label=(dx<0.05&&dy<0.05)?'nempel / tumpang tindih':`jarak potongan ↔${dx.toFixed(1)} ↕${dy.toFixed(1)}${dx>0.05&&dy>0.05?' miring '+cm.toFixed(1):''} cm`;
   return `<line x1="${best.a[0]}" y1="${best.a[1]}" x2="${best.b[0]}" y2="${best.b[1]}" stroke="#146b5d" stroke-width="2"/><circle cx="${best.a[0]}" cy="${best.a[1]}" r="4.5" fill="#146b5d"/><circle cx="${best.b[0]}" cy="${best.b[1]}" r="4.5" fill="#146b5d"/><g><rect x="${mx-82}" y="${my-26}" width="164" height="24" rx="12" fill="#fff" stroke="#146b5d"/><text x="${mx}" y="${my-9}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#146b5d">${label}</text></g>`;
  }).join('');
 }
@@ -96,7 +112,7 @@ function render(){ try{posisiDart()}catch(e){}
  $('tools2').innerHTML=`<button id="zin">⌕ ${Math.round(zoom*100)}%</button><button id="fit">⛶ Pas layar</button>
  <button id="tglGrid">${grid?'Kotak nyala':'Kotak mati'}</button><button id="tglSnap">${snap?'Nempel nyala':'Nempel mati'}</button>
  <button id="tglGuide">${guide?'Garis bantu nyala':'Garis bantu mati'}</button><button id="tglLetters">${letters?'Huruf nyala':'Huruf mati'}</button>
- <button id="undo" ${history.length?'':'disabled'}>↩ Urung</button><button id="redo" ${future.length?'':'disabled'}>↪ Ulang</button><button id="newPiece">+ Pola baru</button><button id="tglKampuh">${kampuhOn?'Kampuh nyala':'Kampuh mati'}</button><button id="kampuhCm">Kampuh ${kampuhCm} cm</button><button id="resetMeja">↺ Pola awal</button>${selected()&&selected().grup?'<button id="lepasKunci">🔓 Lepas kunci</button>':''}`;
+ <button id="undo" ${history.length?'':'disabled'}>↩ Urung</button><button id="redo" ${future.length?'':'disabled'}>↪ Ulang</button><button id="newPiece">+ Pola baru</button><button id="tglKampuh">${kampuhOn?'Kampuh nyala':'Kampuh mati'}</button><button id="kampuhCm">Kampuh ${kampuhCm} cm</button><button id="kampuhBawahBtn">Kampuh bawah ${kampuhBawah} cm</button><button id="resetMeja">↺ Pola awal</button>${selected()&&selected().grup?'<button id="lepasKunci">🔓 Lepas kunci</button>':''}`;
  document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;render()});
  $('hint').textContent=HINTS[tool];
  board.setAttribute('viewBox',`${360-360/zoom} ${260-260/zoom} ${720/zoom} ${520/zoom}`);
@@ -104,7 +120,7 @@ function render(){ try{posisiDart()}catch(e){}
  board.innerHTML='<defs>'+pieces.filter(p=>p.visible&&clipsOf(p).length).map(p=>`<clipPath id="clip-${p.id}"><polygon points="${clipPoly(p)}"/></clipPath>`).join('')+'</defs>'+pieces.filter(p=>p.visible).map(p=>`
   <g class="piece ${p.id===sel?'sel':''}" data-id="${p.id}" transform="translate(${p.x},${p.y}) rotate(${p.rot} 70 215) scale(${p.scale})">
    <g ${clipsOf(p).length?`clip-path="url(#clip-${p.id})"`:``}>${kampuhOn?`<path d="${shape(p)}" fill="none" stroke="rgba(217,119,6,.45)" stroke-width="${kampuhCm*8}" stroke-linejoin="round"/>`:``}<path class="outline" d="${shape(p)}" fill="${p.kind==='back'?'rgba(120,180,190,.55)':p.kind==='front'?'rgba(240,180,140,.65)':'rgba(180,210,160,.6)'}" stroke="#2b2118" stroke-width="1.6"/>
-   ${guide?guides(p):''}
+   ${kampuhOn?kampuhBawahSVG(p):''}${guide?guides(p):''}
    ${darts(p,'kupnad')}${darts(p,'lipit')}
    ${letters?lettersSVG(p):''}${p.kind==='comp'?`<text x="6" y="-6" font-size="11" font-weight="700" fill="#2b2118">${p.name}</text>`:''}
   </g>${p.id===sel?`<line x1="70" y1="0" x2="70" y2="-34" stroke="#c62f22" stroke-dasharray="4 3"/><g class="rotHandle" data-id="${p.id}" style="cursor:grab"><circle cx="70" cy="-46" r="16" fill="#fff" stroke="#c62f22" stroke-width="2"/><text x="70" y="-40" text-anchor="middle" font-size="18" fill="#c62f22">↻</text></g><g><rect x="22" y="-92" width="96" height="26" rx="13" fill="#c62f22"/><text x="70" y="-74" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">↻ ${p.rot.toFixed(1)}°</text></g>`:''}
@@ -147,7 +163,7 @@ function bindTools2(){
  $('tglGuide').onclick=()=>{guide=!guide;render()}; $('tglLetters').onclick=()=>{letters=!letters;render()};
  $('undo').onclick=()=>{future.push(JSON.stringify(pieces));pieces=JSON.parse(history.pop());render()};
  $('redo').onclick=()=>{history.push(JSON.stringify(pieces));pieces=JSON.parse(future.pop());render()};
- $('newPiece').onclick=()=>addComponent('Pola baru'); const lk=$('lepasKunci');if(lk)lk.onclick=()=>{snapshot();lepasGrup(selected());render()}; $('resetMeja').onclick=()=>{if(confirm('Balikin meja ke pola depan & belakang awal?')){localStorage.removeItem('pattern-jadi');location.reload()}}; $('tglKampuh').onclick=()=>{kampuhOn=!kampuhOn;render()}; $('kampuhCm').onclick=()=>{const v=parseFloat(prompt('Lebar kampuh (cm):',kampuhCm));if(v>0)kampuhCm=v;render()};
+ $('newPiece').onclick=()=>addComponent('Pola baru'); const lk=$('lepasKunci');if(lk)lk.onclick=()=>{snapshot();lepasGrup(selected());render()}; $('resetMeja').onclick=()=>{if(confirm('Balikin meja ke pola depan & belakang awal?')){localStorage.removeItem('pattern-jadi');location.reload()}}; $('kampuhBawahBtn').onclick=()=>{const v=parseFloat(prompt('Lebar kampuh bawah (cm):',kampuhBawah));if(v>=0)kampuhBawah=v;render()}; $('tglKampuh').onclick=()=>{kampuhOn=!kampuhOn;render()}; $('kampuhCm').onclick=()=>{const v=parseFloat(prompt('Lebar kampuh (cm):',kampuhCm));if(v>0)kampuhCm=v;render()};
  const c=$('cutNow'); if(c)c.onclick=potongSekarang;
 }
 function gabung(list){
