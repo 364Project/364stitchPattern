@@ -27,7 +27,11 @@
 <body>
 <header>
  <div><div class="brand">STUDIO POLA</div><h1>Pattern Jadi</h1></div>
- <button id="save" class="save">▣ Simpan</button>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+<button id="openPattern">📂 Buka pola .json</button>
+<button id="saveAs">Simpan sebagai</button>
+<button id="save" class="save">▣ Simpan</button>
+<input id="filePattern" type="file" accept=".json,application/json" hidden></div>
 </header>
 <nav class="tabs"><button class="tab off">1 · Pola &amp; Ukuran</button><button class="tab on">2 · Pattern Jadi</button></nav>
 <main>
