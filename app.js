@@ -1,0 +1,110 @@
+// ===== Ukuran awal (sambungkan ke halaman 1 di sini) =====
+const M={Sl:103,Is:81,Hg:98,Wbg:88,Hw:44,lipit:2,kup1:2,kup2:2.5};
+let uid=10; const nid=()=>'p'+(++uid);
+let pieces=[
+ {id:'back',name:'Celana Belakang',kind:'back',x:390,y:35,rot:0,scale:1,visible:true,checked:false,kupnad:[{id:nid(),x:52,length:52,width:M.kup1,angle:90},{id:nid(),x:82,length:52,width:M.kup2,angle:90}],lipit:[]},
+ {id:'front',name:'Celana Depan',kind:'front',x:90,y:35,rot:0,scale:1,visible:true,checked:false,kupnad:[],lipit:[{id:nid(),x:62,length:150,width:M.lipit,angle:91.7}]}
+];
+const COMPONENTS=['Kantong Saku Depan Bawah','Kantong Saku Depan Atas','Kantong Saku Belakang Bobok','Lapisan Saku Depan Bobok','Lapisan Saku Depan Atas','Lapisan Golbi','Ban Pinggang Kanan','Lapisan Golbi','Ban Pinggang Kiri','Kolong Sabuk','Lapisan Bobok','Bobok','Golbi'];
+let tool='Geser',sel='front',zoom=1,grid=true,guide=true,letters=true,snap=true,cutY=260,history=[],future=[];
+const $=id=>document.getElementById(id), board=$('board');
+const TOOLS=['✋ Geser','↻ Putar','△ Kupnad','⌄ Lipit','✂ Potong'];
+const HINTS={Geser:'Seret potongan untuk menggeser. Seret latar untuk menggeser meja. Zoom: cubit dua jari, gulir mouse, atau klik dua kali pada meja. Gagang ↻ memutar, gagang ⤡ mengubah ukuran.',
+Putar:'Seret potongan terpilih untuk memutarnya.',
+Kupnad:'Klik di garis pinggang / garis tepi potongan terpilih — kupnad nempel tegak lurus garis itu, dan garis tepinya ikut bertambah selebar kupnadnya.',
+Lipit:'Klik di garis pinggang / garis tepi potongan terpilih — lipit nempel tegak lurus garis itu, dan garis tepinya ikut bertambah selebar lipitnya.',
+Potong:'Seret garis merah untuk menggeser, seret ujungnya untuk memutar, klik pola atau huruf/titik untuk memindah garis, lalu tekan Potong sekarang.'};
+function snapshot(){history.push(JSON.stringify(pieces));if(history.length>60)history.shift();future=[]}
+function shape(p){
+ if(p.kind==='front')return 'M20,0 L105,0 L112,55 L108,150 L88,410 L48,410 L30,170 L18,80 Z';
+ if(p.kind==='back')return 'M35,18 L125,0 L132,70 L122,160 L102,410 L58,410 L38,175 L22,70 Z';
+ return 'M5,5 H95 V75 Q95,105 60,105 H5 Z';
+}
+function darts(p,type){
+ return p[type].map(d=>{
+  const w=d.width*4, a=(d.angle-90)*Math.PI/180, dx=Math.sin(a)*d.length, dy=Math.cos(a)*d.length;
+  if(type==='kupnad')return `<path d="M${d.x-w/2},2 L${d.x+dx},${2+dy} L${d.x+w/2},2" fill="rgba(198,47,34,.18)" stroke="#c62f22"/>`;
+  return `<path d="M${d.x-w/2},2 L${d.x-w/2+dx},${2+dy} M${d.x+w/2},2 L${d.x+w/2+dx},${2+dy}" stroke="#146b5d" stroke-width="3" stroke-dasharray="7 5" fill="none"/>`;
+ }).join('');
+}
+function render(){
+ $('tools').innerHTML=TOOLS.map(t=>`<button data-tool="${t.split(' ')[1]}" class="${tool===t.split(' ')[1]?'active':''}">${t}</button>`).join('')+(tool==='Potong'?'<button id="cutNow" class="active">✂ Potong sekarang</button>':'');
+ $('tools2').innerHTML=`<button id="zin">⌕ ${Math.round(zoom*100)}%</button><button id="fit">⛶ Pas layar</button>
+ <button id="tglGrid">${grid?'Kotak nyala':'Kotak mati'}</button><button id="tglSnap">${snap?'Nempel nyala':'Nempel mati'}</button>
+ <button id="tglGuide">${guide?'Garis bantu nyala':'Garis bantu mati'}</button><button id="tglLetters">${letters?'Huruf nyala':'Huruf mati'}</button>
+ <button id="undo" ${history.length?'':'disabled'}>↩ Urung</button><button id="redo" ${future.length?'':'disabled'}>↪ Ulang</button><button id="newPiece">+ Pola baru</button>`;
+ document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;render()});
+ $('hint').textContent=HINTS[tool];
+ board.setAttribute('viewBox',`${360-360/zoom} ${260-260/zoom} ${720/zoom} ${520/zoom}`);
+ document.querySelector('.boardWrap').classList.toggle('nogrid',!grid);
+ board.innerHTML=pieces.filter(p=>p.visible).map(p=>`
+  <g class="piece ${p.id===sel?'sel':''}" data-id="${p.id}" transform="translate(${p.x},${p.y}) rotate(${p.rot}) scale(${p.scale})">
+   <path class="outline" d="${shape(p)}" fill="${p.kind==='back'?'rgba(120,180,190,.55)':p.kind==='front'?'rgba(240,180,140,.65)':'rgba(180,210,160,.6)'}" stroke="#2b2118" stroke-width="1.6"/>
+   ${guide?'<path d="M62,0 V410 M0,55 H140 M0,150 H140" stroke="#2e8b57" stroke-dasharray="5 5" fill="none"/>':''}
+   ${darts(p,'kupnad')}${darts(p,'lipit')}
+   ${letters?`<text x="48" y="230" font-weight="700" font-size="15">${p.kind==='front'?'DEPAN':p.kind==='back'?'BELAKANG':''}</text><text x="8" y="14" fill="#c62f22" font-weight="700">A</text><text x="112" y="14" fill="#c62f22" font-weight="700">O</text>`:''}
+  </g>`).join('')+(tool==='Potong'?`<line x1="20" x2="700" y1="${cutY}" y2="${cutY}" stroke="#c62f22" stroke-width="2" stroke-dasharray="8 6"/><circle cx="20" cy="${cutY}" r="7" fill="#fff" stroke="#c62f22"/><circle cx="700" cy="${cutY}" r="7" fill="#fff" stroke="#c62f22"/>`:'');
+ bindBoard(); renderDarts(); renderLayers(); bindTools2();
+}
+function selected(){return pieces.find(p=>p.id===sel)||pieces[0]}
+function renderDarts(){
+ const p=selected(); if(!p)return;
+ $('dartInfo').textContent=`di ${p.name} — ${p.kupnad.length} kupnad · ${p.lipit.length} lipit`;
+ const list=[...p.kupnad.map((d,i)=>['kupnad','Kupnad',d,i]),...p.lipit.map((d,i)=>['lipit','Lipit',d,i])];
+ $('dartList').innerHTML=list.map(([type,label,d,i])=>`<div class="dart"><b>${label} ${i+1}</b>
+  <div class="dartGrid">
+   <label>Panjang cm<input type="number" step="0.1" value="${type==='lipit'?38:13}" data-d="${d.id}" data-f="lengthCm"></label>
+   <label>Lebar cm<input type="number" step="0.1" value="${d.width}" data-d="${d.id}" data-f="width"></label>
+   <label>Arah °<input type="number" step="0.1" value="${d.angle}" data-d="${d.id}" data-f="angle"></label>
+   <button data-del="${type}:${d.id}">🗑</button>
+  </div><p>Lebarnya sudah termasuk di garis pinggang — ubah lebarnya, garis pinggang ikut berubah.</p></div>`).join('');
+ document.querySelectorAll('[data-d]').forEach(inp=>inp.onchange=()=>{snapshot();const d=[...p.kupnad,...p.lipit].find(x=>x.id===inp.dataset.d);
+   if(inp.dataset.f==='lengthCm')d.length=+inp.value*4;else d[inp.dataset.f]=+inp.value;render()});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{snapshot();const[t,id]=b.dataset.del.split(':');p[t]=p[t].filter(x=>x.id!==id);render()});
+}
+function renderLayers(){
+ $('layers').innerHTML=[...pieces].reverse().map(p=>`<div class="layer ${p.id===sel?'sel':''}">
+  <div class="layerTop"><label><input type="checkbox" style="width:auto" data-check="${p.id}" ${p.checked?'checked':''}> <b>${p.name}</b><br><small>1 potongan · ${p.kupnad.length} kupnad · ${p.lipit.length} lipit · ${Math.round(p.rot)}°</small></label>
+  <button data-eye="${p.id}">${p.visible?'👁':'🚫'}</button></div>
+  <div class="layerBtns"><button data-up="${p.id}">⌃ Ke depan</button><button data-down="${p.id}">⌄ Ke belakang</button>
+  <button data-dup="${p.id}">▣ Gandakan</button><button data-delp="${p.id}">🗑 Hapus</button></div></div>`).join('');
+ const move=(id,dir)=>{snapshot();const i=pieces.findIndex(p=>p.id===id),j=i+dir;if(j<0||j>=pieces.length)return;[pieces[i],pieces[j]]=[pieces[j],pieces[i]];render()};
+ document.querySelectorAll('[data-check]').forEach(c=>c.onchange=()=>pieces.find(p=>p.id===c.dataset.check).checked=c.checked);
+ document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const p=pieces.find(x=>x.id===b.dataset.eye);p.visible=!p.visible;render()});
+ document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>move(b.dataset.up,1));
+ document.querySelectorAll('[data-down]').forEach(b=>b.onclick=()=>move(b.dataset.down,-1));
+ document.querySelectorAll('[data-dup]').forEach(b=>b.onclick=()=>{snapshot();const p=structuredClone(pieces.find(x=>x.id===b.dataset.dup));p.id=nid();p.x+=25;p.y+=25;pieces.push(p);sel=p.id;render()});
+ document.querySelectorAll('[data-delp]').forEach(b=>b.onclick=()=>{snapshot();pieces=pieces.filter(x=>x.id!==b.dataset.delp);sel=pieces[0]?.id;render()});
+}
+function bindTools2(){
+ $('zin').onclick=()=>{zoom=zoom>=2?0.6:zoom+0.2;render()}; $('fit').onclick=()=>{zoom=1;render()};
+ $('tglGrid').onclick=()=>{grid=!grid;render()}; $('tglSnap').onclick=()=>{snap=!snap;render()};
+ $('tglGuide').onclick=()=>{guide=!guide;render()}; $('tglLetters').onclick=()=>{letters=!letters;render()};
+ $('undo').onclick=()=>{future.push(JSON.stringify(pieces));pieces=JSON.parse(history.pop());render()};
+ $('redo').onclick=()=>{history.push(JSON.stringify(pieces));pieces=JSON.parse(future.pop());render()};
+ $('newPiece').onclick=()=>addComponent('Pola baru');
+ const c=$('cutNow'); if(c)c.onclick=()=>{snapshot();const p=selected();const q=structuredClone(p);q.id=nid();q.name=p.name+' (potongan)';q.y+=30;pieces.push(q);sel=q.id;render()};
+}
+function addComponent(name){snapshot();const p={id:nid(),name,kind:'comp',x:120+Math.random()*250,y:330,rot:0,scale:1,visible:true,checked:false,kupnad:[],lipit:[]};pieces.push(p);sel=p.id;render()}
+$('components').innerHTML=COMPONENTS.map(n=>`<button>+ ${n}</button>`).join('');
+[...$('components').children].forEach((b,i)=>b.onclick=()=>addComponent(COMPONENTS[i]));
+$('addKup').onclick=()=>{snapshot();selected().kupnad.push({id:nid(),x:65,length:52,width:2,angle:90});render()};
+$('addLip').onclick=()=>{snapshot();selected().lipit.push({id:nid(),x:65,length:152,width:2,angle:91.7});render()};
+$('mergeChecked').onclick=()=>{snapshot();pieces.forEach(p=>p.checked=false);render()};
+$('mergeVisible').onclick=()=>render();
+$('save').onclick=()=>{localStorage.setItem('pattern-jadi',JSON.stringify(pieces));$('save').textContent='✓ Tersimpan';setTimeout(()=>$('save').textContent='▣ Simpan',1200)};
+try{const s=JSON.parse(localStorage.getItem('pattern-jadi'));if(s?.length)pieces=s}catch(e){}
+function pos(e){const r=board.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720/zoom+(360-360/zoom),y:(e.clientY-r.top)/r.height*520/zoom+(260-260/zoom)}}
+function bindBoard(){
+ document.querySelectorAll('.piece').forEach(el=>{
+  el.onpointerdown=e=>{e.preventDefault();sel=el.dataset.id;const p=selected(),start=pos(e),ox=p.x,oy=p.y,or=p.rot;snapshot();
+   if(tool==='Kupnad'||tool==='Lipit'){const type=tool==='Kupnad'?'kupnad':'lipit';
+     p[type].push({id:nid(),x:Math.max(15,Math.min(120,start.x-p.x)),length:type==='lipit'?152:52,width:2,angle:p.kind==='front'?91.7:90});render();return}
+   const move=ev=>{const q=pos(ev);if(tool==='Putar')p.rot=or+(q.x-start.x)/2;else{p.x=ox+q.x-start.x;p.y=oy+q.y-start.y;if(snap){p.x=Math.round(p.x/8)*8;p.y=Math.round(p.y/8)*8}}render()};
+   const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up)};
+   addEventListener('pointermove',move);addEventListener('pointerup',up);render()};
+ });
+ board.ondblclick=()=>{zoom=zoom>=2?1:zoom+0.4;render()};
+ board.onwheel=e=>{e.preventDefault();zoom=Math.max(.5,Math.min(2.5,zoom+(e.deltaY<0?.1:-.1)));render()};
+}
+render();
